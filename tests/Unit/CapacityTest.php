@@ -1,14 +1,14 @@
 <?php
 /**
- * Filename: CapacityTest.php
- * Author: Krafty Sprouts Media, LLC
- * Description: The capacity check: how many items a window and interval can hold
- *              in each scheduling mode, and what it suggests when the quota does
- *              not fit. The numbers are those the WordPress plugin produces.
+ * The capacity check: how many items a window and interval can hold
+ * in each scheduling mode, and what it suggests when the quota does
+ * not fit. The numbers are those the WordPress plugin produces.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

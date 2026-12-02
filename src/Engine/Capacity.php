@@ -1,13 +1,13 @@
 <?php
 /**
- * Filename: Capacity.php
- * Author: Krafty Sprouts Media, LLC
- * Description: Works out how many items a window and minimum interval can hold in
- *              a day, and suggests changes when the daily quota does not fit.
+ * Works out how many items a window and minimum interval can hold in
+ * a day, and suggests changes when the daily quota does not fit.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

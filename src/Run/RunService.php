@@ -1,13 +1,13 @@
 <?php
 /**
- * Filename: RunService.php
- * Author: Krafty Sprouts Media, LLC
- * Description: Runs Schedulely once: reads the settings, loads and orders the queue,
- *              drives the engine and records what happened.
+ * Runs Schedulely once: reads the settings, loads and orders the queue,
+ * drives the engine and records what happened.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);
@@ -15,12 +15,13 @@ declare(strict_types=1);
 namespace KraftySprouts\Schedulely\Run;
 
 use Closure;
-use KraftySprouts\Schedulely\Engine\ActingPeople;
+use KraftySprouts\Schedulely\Engine\ItemScheduler;
 use KraftySprouts\Schedulely\Engine\RunReport;
 use KraftySprouts\Schedulely\Engine\RunSettings;
 use KraftySprouts\Schedulely\Engine\Scheduler;
 use KraftySprouts\Schedulely\Engine\SlotPlanner;
 use KraftySprouts\Schedulely\Ordering\AiOrderer;
+use KraftySprouts\Schedulely\Ordering\OrderResult;
 use KraftySprouts\Schedulely\Ordering\PhpOrderer;
 use KraftySprouts\Schedulely\Ordering\QueueOrderer;
 use KraftySprouts\Schedulely\Ordering\UsTimezones;
@@ -46,6 +47,8 @@ use Teme\Contracts\Settings\SettingsReader;
  */
 final readonly class RunService
 {
+    private const int PREVIEW_LIMIT = 5;
+
     /**
      * @param  Closure(): int  $clock  Unix time
      *
@@ -71,6 +74,22 @@ final readonly class RunService
      */
     public function run(bool $manual, string $personId, ?callable $progress = null): RunReport
     {
+        return $this->schedule($manual, $personId, $progress, preview: false);
+    }
+
+    /**
+     * Returns up to five proposed assignments in queue order, without writing anything.
+     *
+     * @since next
+     */
+    public function preview(string $personId): RunReport
+    {
+        return $this->schedule(false, $personId, null, preview: true);
+    }
+
+    /** @param  (callable(int, int): void)|null  $progress */
+    private function schedule(bool $manual, string $personId, ?callable $progress, bool $preview): RunReport
+    {
         $options = Options::read($this->settings, $this->timezone);
         $now = ($this->clock)();
 
@@ -80,7 +99,8 @@ final readonly class RunService
 
         $queue = new ContentQueue($this->reader);
         $items = [];
-        foreach ($queue->items($options->status, $options->types, $personId, $options->poolSize) as $queued) {
+        $limit = $preview ? min(self::PREVIEW_LIMIT, $options->poolSize) : $options->poolSize;
+        foreach ($queue->items($options->status, $options->types, $personId, $limit) as $queued) {
             $items[] = $queued->item;
         }
 
@@ -99,18 +119,32 @@ final readonly class RunService
         $scheduler = new Scheduler(
             $window, $calendar, $planner,
             new RunSettings($options->quota, $options->mode, $options->activeDays, $options->safetyBufferSeconds),
-            new ScheduledSlots($times), new WriterItemScheduler($this->writer),
-            new ActingPeople($personId, [], $this->random),
+            new ScheduledSlots($times),
+            $preview ? $this->previewWriter() : new WriterItemScheduler($this->writer),
+            $personId,
         );
 
-        $ordered = $this->orderer($options, $personId)->order($items, $manual);
+        $ordered = $preview ? new OrderResult($items, false) : $this->orderer($options, $personId)->order($items, $manual);
         $groups = $options->timezoneOrdering && $ordered->reordered ? $this->groups($ordered->items) : null;
 
         $report = $scheduler->run($ordered->items, $now, $progress, $options->batchSize, $groups);
 
-        $this->history->record($report, $now, $manual, $ordered);
+        if (! $preview) {
+            $this->history->record($report, $now, $manual, $ordered);
+        }
 
         return $report;
+    }
+
+    private function previewWriter(): ItemScheduler
+    {
+        return new class implements ItemScheduler
+        {
+            public function schedule(ItemRef $item, int $at, string $actingPerson): ?string
+            {
+                return null;
+            }
+        };
     }
 
     private function orderer(Options $options, string $personId): QueueOrderer

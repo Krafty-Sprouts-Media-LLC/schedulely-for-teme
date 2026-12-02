@@ -3,8 +3,8 @@
   Checks Schedulely against a real Teme development site, using only the public console.
 
  .DESCRIPTION
-  Enables the plugin (agreeing to what it asks for), runs its migration, confirms the plugin?s
-  tables exist, and runs the site's health check. It changes nothing but this plugin's own
+  Enables the plugin (agreeing to what it asks for), runs its migration, confirms the run history
+  table exists, and runs the site's health check. It changes nothing but this plugin's own
   state. It does NOT create content: Teme gives a plugin author no console command for that
   (see FINDINGS.md, H9), so the scheduling run itself is not exercised here.
 

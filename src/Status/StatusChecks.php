@@ -1,12 +1,12 @@
 <?php
 /**
- * Filename: StatusChecks.php
- * Author: Krafty Sprouts Media, LLC
- * Description: Configuration warnings Schedulely raises on Teme?s admin pages.
+ * Configuration warnings Schedulely raises on Teme's admin pages.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

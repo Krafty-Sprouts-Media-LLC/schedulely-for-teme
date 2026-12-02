@@ -1,13 +1,13 @@
 <?php
 /**
- * Filename: SeriesStem.php
- * Author: Krafty Sprouts Media, LLC
- * Description: Finds the series an item belongs to by removing the US state from
- *              its slug.
+ * Finds the series an item belongs to by removing the US state from
+ * its slug.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

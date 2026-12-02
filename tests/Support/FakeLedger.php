@@ -1,12 +1,12 @@
 <?php
 /**
- * Filename: FakeLedger.php
- * Author: Krafty Sprouts Media, LLC
- * Description: An in-memory slot ledger and item scheduler for the engine's tests.
+ * An in-memory slot ledger and item scheduler for the engine's tests.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

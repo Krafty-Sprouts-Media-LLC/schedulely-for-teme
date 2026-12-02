@@ -1,13 +1,13 @@
 <?php
 /**
- * Filename: PhpOrderer.php
- * Author: Krafty Sprouts Media, LLC
- * Description: Orders the queue without a network call, so posts of one series are
- *              spaced apart instead of landing back to back.
+ * Orders the queue without a network call, so posts of one series are
+ * spaced apart instead of landing back to back.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

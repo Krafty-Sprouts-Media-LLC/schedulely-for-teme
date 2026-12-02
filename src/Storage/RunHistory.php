@@ -37,7 +37,6 @@ final readonly class RunHistory
             'started_at' => $startedAt,
             'manual' => $manual,
             'scheduled' => $report->scheduledCount,
-            'queued' => $report->queueTotal,
             'failed' => $report->failedCount,
             'ordered_by' => $ordering->method,
             'ai_fallback' => $ordering->fallbackReason,

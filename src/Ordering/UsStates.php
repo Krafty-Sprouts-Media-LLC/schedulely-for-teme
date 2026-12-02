@@ -1,12 +1,12 @@
 <?php
 /**
- * Filename: UsStates.php
- * Author: Krafty Sprouts Media, LLC
- * Description: The US states, grouped by the timezone Schedulely treats each as in.
+ * The US states, grouped by the timezone Schedulely treats each as in.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

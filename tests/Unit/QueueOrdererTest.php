@@ -1,14 +1,14 @@
 <?php
 /**
- * Filename: QueueOrdererTest.php
- * Author: Krafty Sprouts Media, LLC
- * Description: Choosing how the queue is ordered before scheduling: reorder with PHP
- *              or AI (falling back to PHP when AI fails), shuffle, or keep the order,
- *              and never reorder on an automatic run.
+ * Choosing how the queue is ordered before scheduling: reorder with PHP
+ * or AI (falling back to PHP when AI fails), shuffle, or keep the order,
+ * and never reorder on an automatic run.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

@@ -1,13 +1,13 @@
 <?php
 /**
- * Filename: PublishingWindow.php
- * Author: Krafty Sprouts Media, LLC
- * Description: The daily publishing window, same-day or overnight, anchored on
- *              the day it opens.
+ * The daily publishing window, same-day or overnight, anchored on
+ * the day it opens.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

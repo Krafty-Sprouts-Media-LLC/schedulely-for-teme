@@ -2,21 +2,21 @@
 
 Spreads queued drafts across future publishing windows. Items in the chosen status (draft or in review) are given publish times inside a daily window, up to a daily quota, with a minimum gap, on chosen weekdays, in Random, Sequential or Hybrid mode, optionally ordered so a series is spaced apart (in PHP, or by an AI service with PHP as the fallback). A Teme port of the WordPress plugin of the same name; `FEATURES.md` says what is the same, different, or not yet possible.
 
-## Capabilities and hooks (`teme-plugin.json`)
+## Teme contributions (`teme-plugin.json`)
 
 - Capabilities: `content.read`, `content.write`, `jobs`, `notices.send`, `ai` (the `order-queue` task runs only for manual AI ordering).
-- Jobs: `run` is queued by the Run now button and by the native schedule. The schedule is off by default.
+- Jobs: `run` is queued by the Run now button and by the native schedule, which is off by default. `preview` proposes times without writing.
 - Tables (`owns`): `schedulely_runs`, from `database/migrations`.
-- Settings: one group, `plugin.schedulely`, declared under `contributes.settings`. Settings are read when a run starts, never in a constructor.
+- Admin: the Schedulely area is under Tools and uses the `manage` plugin permission. Teme appends a Settings tab with the `plugin.schedulely` group.
 - Runs act for the person Teme provides. Automatic runs use the administrator who enabled Schedulely; the site time zone comes from `SiteInfo`.
 
 ## Layout
 
-- `src/Time`, `src/Engine`, `src/Ordering`: pure logic with no Teme or Laravel in it (window, capacity, slot planner, scheduler, PHP and AI ordering, US timezones).
-- `src/Storage`: the run history store. `src/Run`: `ContentQueue`, `RunService`, and `RunJob`. `src/Status`: the notices raised on every admin page. `src/Settings`: `Defaults` and `Options`.
+- `src/Time`, `src/Engine`, and `src/Ordering`: windows, capacity, the planner and ordering rules, including the Site AI adapter.
+- `src/Storage` owns run history. `src/Run` reads the live queue and runs the scheduler. `src/Admin` serves the Tools area; `src/Status` supplies configuration warnings and `src/Settings` reads and validates options.
 - `src/SchedulelyPlugin.php` is the only class Teme builds.
 
-Rules for this package: `declare(strict_types=1)`; a file header (filename, author, description, `@package`, `@since`) on every PHP file and `@since` on every class and public method; every sentence a person reads goes through `Support\Words::say()`; no class from Teme's `App` namespace, ever.
+Rules for this package: `declare(strict_types=1)`; a file header (description, `@package`, `@since`, `@license`) on every PHP file and `@since` on public additions; every runtime sentence a person reads goes through `Support\Words::say()`; no class from Teme's `App` namespace, ever.
 
 ## Enable on Teme 1.9
 
@@ -28,17 +28,17 @@ php artisan teme:plugins:enable krafty-sprouts/schedulely --agree --as=admin@exa
 
 ## Run the tests
 
-From this folder, with the development site's dependencies (Pest, Illuminate, `teme/contracts`) next door at `../teme-dev` (or set `SCHEDULELY_TEME_DEV`):
+Point `SCHEDULELY_TEME_DEV` at a Teme 1.9.1 checkout with its Composer dependencies installed. Start its PostgreSQL test service with `docker compose up -d postgres_test` from that checkout. From this plugin folder:
 
 ```powershell
-$env:SCHEDULELY_TEME_DEV = (Resolve-Path ..\teme-dev).Path
+$env:SCHEDULELY_TEME_DEV = (Resolve-Path ..\teme-dev).Path # set the path to your Teme checkout
 $env:TEME_VERSION = '1.9.1'
 php "$env:SCHEDULELY_TEME_DEV/vendor/bin/pest" --configuration="$env:SCHEDULELY_TEME_DEV/phpunit.xml" --bootstrap=tests/bootstrap.php tests
-php ..\teme-dev\vendor\bin\pint --config=pint.json --test src tests database
-php ..\teme-dev\vendor\bin\phpstan analyse -c phpstan.neon --no-progress
+php "$env:SCHEDULELY_TEME_DEV/vendor/bin/pint" --config=pint.json --test src tests database
+php "$env:SCHEDULELY_TEME_DEV/vendor/bin/phpstan" analyse -c phpstan.neon --no-progress
 ```
 
-Run Teme's PostgreSQL test service with `docker compose up -d postgres_test` in the Teme checkout. The plugin test uses Teme's testing kit and only refreshes a test database. `bin/smoke.ps1 -AdminEmail admin@example.com` checks the plugin against a real development site.
+The kit only refreshes a test database. `bin/smoke.ps1 -Site <Teme path> -AdminEmail admin@example.com` enables the plugin on a development site.
 
 ## Handbook
 

@@ -1,6 +1,6 @@
 # Decisions
 
-Made without asking, each with why. Newest at the end.
+Design decisions for Schedulely. Prototype history is retained where it explains how the rebuild was reached.
 
 **D1. Source of truth for Teme.** Only `teme-dev/docs/guides/developers/` (handbook), `docs/reference/` (generated), and `packages/teme-contracts/` (contracts and schema) were read. Not read: `docs/plans/`, `docs/proposals/`, `docs/architecture/`, Teme's `app/`, and the other two plugins on the site. Teme's `CHANGELOG.md` was read once for H1 (migrations) because it was the only place the answer was written down; this is recorded as a handbook gap. The `docs/plans/plugin-sockets-2.md` file that arrived with `git pull` was left unread on purpose: a developer outside the project would not use a plan to build against.
 
@@ -8,15 +8,15 @@ Made without asking, each with why. Newest at the end.
 
 **D3. `TEME_PLUGIN_PATHS`** has the absolute path of this folder appended after the two existing entries, comma separated. No other line of the site's `.env` was changed; in particular `TEME_VERSION` stays (see FINDINGS H2).
 
-**D4. `requires.teme` is `"^0.8 || ^0.9"`.** See FINDINGS H2. It is the narrowest constraint that both the running development site and a 0.9 release accept.
+**D4. Require Teme `^1.9` and `teme/contracts` `^1.9`.** The rebuild is tested on Teme 1.9.1 and contracts 1.9.0.
 
 **D5. Plugin identity.** Composer name and manifest `name`: `krafty-sprouts/schedulely`; `code`: `schedulely`; `author`: `Krafty Sprouts Media, LLC`; PHP namespace `KraftySprouts\Schedulely`; settings group `plugin.schedulely`; tables `schedulely_*`; the license stays GPL-2.0-or-later like the WordPress plugin.
 
-**D6. Headers and `@since`.** Every PHP file starts with a file-header docblock (filename, author, description, package, since; the project owner later dropped the Created and Last Modified lines as unnecessary, so they are not used) and every class, interface, public method and constant has `@since 0.1.0`, as the project owner asked. The handbook only recommends `@since` for packages with their own API, so this goes beyond it. The `@since` in this package is this package's own version (0.1.0 is the first Teme release; the WordPress plugin's 1.8.15 history is not carried over).
+**D6. PHP headers follow the handbook.** They carry the purpose, Composer package, `@since` and license. New public members use `@since next` until release.
 
 **D7. `declare(strict_types=1)` and one-to-three-sentence class docblocks** everywhere, as the handbook recommends. Pint and PHPStan are used where they run (see REPORT.md).
 
-**D8. Tests.** Pest, a failing test first for each feature (the red run is shown in the commit message when it fails for the right reason). Pure logic is tested without booting Teme. Storage is tested against in-memory SQLite through `illuminate/database`'s own `Capsule`, running the plugin's own migration files, so the SQL in this package is real. A smoke script drives the live development site. The Laravel test case from Teme's own suite is not used: Teme's `phpunit.xml` points at the site's own database, and a plugin test that refreshed it would wipe the site.
+**D8. Tests use Pest 5 and `teme/testing`.** The real plugin lifecycle and jobs run on Teme PostgreSQL; the scheduler, calendar and ordering rules also have isolated tests.
 
 **D9. Randomness and time are injected.** `Random\Randomizer` and a `Clock` are constructor arguments so every algorithm is deterministic under test. WordPress's `rand()`, `shuffle()` and `time()` calls were the only non-determinism in the engine.
 
@@ -26,21 +26,21 @@ Made without asking, each with why. Newest at the end.
 
 **D13. AI ordering uses SiteAi.** Only numbered title-derived slugs are sent, in a fenced input. Model choice, access and usage live in Teme.
 
-**D14. Run now uses Teme?s settings action.** The action and native schedule queue the same job; only the action may reorder the queue.
+**D14. Run now uses Teme's native action.** The action and schedule queue the same job; only the action can use AI or PHP series ordering.
 
-**D15. Automatic runs use Teme?s schedule switch and interval.** Teme 1.9 offers hour, day, or week here. Daily is the default.
+**D15. Automatic runs use Teme's schedule switch and interval.** Schedulely offers hour, day or week, with daily as the default.
 
-**D16. The queue tracks every content type and both waiting statuses**, not only the ones currently chosen, so changing "Content types to schedule" or "Status to schedule from" later finds items that were already seen. Only an item's current status and type decide whether a run takes it.
+**D16. Teme owns the queue.** Reading it on each run finds drafts and scheduled items from before enablement. Schedulely applies the selected status and types.
 
 **D17. A manual run is a background job, not a request.** It reports progress every "progress batch size" items (setting, default 75, as WordPress's batch size), and cancelling it (JobStopped) leaves what was scheduled in place and the rest queued. A retry after a crash simply continues, because scheduled items have left the queue.
 
-**D18. Scheduled items are written one `ContentWriter::schedule()` call each,** and the plugin writes its own ledger row straight after, rather than waiting for `ContentScheduled`, so the rest of the same run counts the item. The hook later writes the same row again (an upsert), which is harmless.
+**D18. ContentWriter owns scheduling writes.** Schedulely reads scheduled items at the start of each run and keeps newly assigned times in memory for that run.
 
 **D19. AI ordering sends numbers, not IDs.** Numbered lines keep the answer short. Above the output token budget, Schedulely orders in PHP.
 
-**D20. No notification email.** Teme offers none to a plugin (FINDINGS W3, H8). The status notices stand in; they are quiet unless there is something to say (an always-on "everything is fine" notice would be noise on every admin page).
+**D20. Automatic runs use Teme notices.** The starter receives inbox notices by default and can opt into email. Manual action results use the core job summary.
 
-**D21. The author feature is a rotation of the acting person** (FINDINGS W2), not author assignment. It is off by default, and its setting says plainly that Teme does not document whether it changes the author. Preserved authors are not built.
+**D21. Author rotation is deferred.** All queue reads and writes use `JobContext::personId()`; a multi-person setting is still needed for author selection (Teme #858).
 
 **D22. Formatting.** `pint.json` is Teme's own Pint configuration with two rules turned off, `phpdoc_no_package` and `blank_line_after_opening_tag`, because they would strip the file header the project owner asked for. PHPStan runs at level 6 with no errors. Both run with the development site's binaries.
 

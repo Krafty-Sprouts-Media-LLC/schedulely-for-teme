@@ -9,6 +9,17 @@ Kept while building. Two kinds of entry:
 Each entry: **Expected**, then **Did instead**. Numbers are stable; new ones are
 added at the end.
 
+## Rebuild on Teme 1.9.1
+
+The release's guides and contracts take precedence over the prototype notes below.
+
+- `plugins/jobs.md`: the CLI refuses to enable a plugin with schedules unless `--as` names an administrator. `register()` need not subscribe to any hooks for the Run now action or the schedule.
+- `plugins/content-read.md` and `QueueQuery`: the queue reads oldest first, with a maximum of 200 entries and ten type keys per request. The scheduler pages through it. The area shows bounded previews and exact totals only when a bounded read can establish them (Teme #860).
+- `plugins/admin-area.md` and `PluginArea`: a notice block has static manifest text. Capacity shortfalls use a status warning; the Overview also compares capacity with quota. The statistics selector offers fixed periods, so the chart shows items scheduled by run date.
+- `plugins/settings.md`: `visibleWhen` with a boolean works on 1.9.1. A test verified that core skips hidden field validation. Multi-person and time-of-day settings still need Teme #858 and #861.
+- `testing.md` and `plugins/notices.md`: a scoped notice registry can predate enablement when the kit enables and queues in the same app lifecycle. Integration tests clear scoped instances after enablement to exercise the normal next-request/worker lifecycle. The plugin uses only the public Notices contract.
+- `plugins/jobs.md` and `ContentWriter::schedule()`: action deduplication applies to waiting jobs only. There is no manifest option to serialize active manual and scheduled runs or a compare-and-schedule precondition on the content-write socket.
+
 ## Update, 22 November 2026: Teme `main` has moved on
 
 Everything below was written against Teme `main` as it stood on 16 November (version 0.8.0-alpha.1, contracts `@since 0.9.0`). By 22 November `main` has become the 1.0.0 line (`Prepare 1.0.0`, round 3 of the plugin sockets): the handbook now has pages for most of what was missing, and the contracts grew (`OutboundHttp::postForm`, `ContentWriter::linkTranslations`, `JobContext::personId()`, `Jobs::queue(…, QueueOptions)`). Only the handbook, references and contracts were read for this update. **Nothing in the list below has been tried in code**; it is what the pages now say, so each row is a claim to test in the next round (REPORT.md, "Next").

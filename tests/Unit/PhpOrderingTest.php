@@ -1,13 +1,13 @@
 <?php
 /**
- * Filename: PhpOrderingTest.php
- * Author: Krafty Sprouts Media, LLC
- * Description: Ordering the queue in PHP: grouping items into series by title stem
- *              (target US state removed) and spreading each series evenly.
+ * Ordering the queue in PHP: grouping items into series by title stem
+ * (target US state removed) and spreading each series evenly.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

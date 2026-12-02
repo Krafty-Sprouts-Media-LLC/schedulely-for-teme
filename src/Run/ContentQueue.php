@@ -2,9 +2,11 @@
 /**
  * Reads Schedulely's items from Teme in the order the queue returns them.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since next
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

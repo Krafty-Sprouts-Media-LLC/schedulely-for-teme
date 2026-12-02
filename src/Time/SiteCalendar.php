@@ -1,13 +1,13 @@
 <?php
 /**
- * Filename: SiteCalendar.php
- * Author: Krafty Sprouts Media, LLC
- * Description: Calendar maths in the site's timezone: local date and time to
- *              timestamp, calendar days that survive daylight saving, weekdays.
+ * Calendar maths in the site's timezone: local date and time to
+ * timestamp, calendar days that survive daylight saving, weekdays.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

@@ -1,14 +1,14 @@
 <?php
 /**
- * Filename: StatusTest.php
- * Author: Krafty Sprouts Media, LLC
- * Description: The notices Schedulely raises on every admin page, standing in for the
- *              capacity pill, the stat cards and the notification email Teme gives a
- *              plugin no screen or mail door for.
+ * The notices Schedulely raises on every admin page, standing in for the
+ * capacity pill, the stat cards and the notification email Teme gives a
+ * plugin no screen or mail door for.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

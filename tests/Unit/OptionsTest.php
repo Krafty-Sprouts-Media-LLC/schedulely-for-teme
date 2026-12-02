@@ -1,13 +1,13 @@
 <?php
 /**
- * Filename: OptionsTest.php
- * Author: Krafty Sprouts Media, LLC
- * Description: Reading Schedulely's settings group into one checked value object:
- *              defaults, clamping, and the text lists that stand in for pickers.
+ * Reading Schedulely's settings group into one checked value object:
+ * defaults, clamping, and the text lists that stand in for pickers.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

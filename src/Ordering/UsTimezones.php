@@ -1,13 +1,13 @@
 <?php
 /**
- * Filename: UsTimezones.php
- * Author: Krafty Sprouts Media, LLC
- * Description: Timezone-aware ordering: which US timezone an item is aimed at, and
- *              the part of the publishing window that lies in that zone's waking hours.
+ * Timezone-aware ordering: which US timezone an item is aimed at, and
+ * the part of the publishing window that lies in that zone's waking hours.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

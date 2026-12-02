@@ -2,9 +2,11 @@
 /**
  * The publish times already booked when a scheduling run starts.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since next
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

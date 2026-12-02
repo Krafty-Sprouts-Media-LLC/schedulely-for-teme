@@ -1,11 +1,12 @@
 <?php
 /**
- * Filename: PluginTest.php
- * Description: Exercises Schedulely's real install and job entry point on Teme.
+ * Exercises Schedulely's real install and job entry point on Teme.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since next
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);
@@ -178,4 +179,17 @@ it('keeps ordering settings hidden and unvalidated when the reorder switch is of
 
     $plugin->changeSettings(['reorder_queue' => false, 'php_spread' => 'invalid-while-hidden']);
     expect($plugin->runJob('run')->state)->toBe(JobRun::FINISHED);
+});
+
+it('previews publish times without scheduling items or recording a run', function (): void {
+    $plugin = enableSchedulely($this);
+    $plugin->changeSettings(['scheduling_mode' => 'sequential']);
+    $draft = $this->draft('Still a draft after preview');
+
+    $job = $plugin->runJob('preview', ['action' => 'preview']);
+
+    expect($job->state)->toBe(JobRun::FINISHED)
+        ->and($job->message)->toMatch('/Previewed publish times.*\d{4}-\d{2}-\d{2} \d{2}:\d{2}/');
+    $this->assertDatabaseHas('contents', ['id' => $draft->id, 'status' => 'draft', 'scheduled_for' => null]);
+    $this->assertDatabaseCount('schedulely_runs', 0);
 });

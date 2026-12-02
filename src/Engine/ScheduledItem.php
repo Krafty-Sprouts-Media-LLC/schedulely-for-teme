@@ -1,12 +1,12 @@
 <?php
 /**
- * Filename: ScheduledItem.php
- * Author: Krafty Sprouts Media, LLC
- * Description: One item a run scheduled.
+ * One item a run scheduled.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

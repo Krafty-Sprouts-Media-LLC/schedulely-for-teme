@@ -1,13 +1,13 @@
 <?php
 /**
- * Filename: PublishingWindowTest.php
- * Author: Krafty Sprouts Media, LLC
- * Description: Time-of-day parsing, the site calendar and the daily publishing
- *              window, including overnight windows and daylight-saving changes.
+ * Time-of-day parsing, the site calendar and the daily publishing
+ * window, including overnight windows and daylight-saving changes.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

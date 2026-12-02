@@ -1,12 +1,12 @@
 <?php
 /**
- * Filename: 2026_11_16_000001_create_schedulely_tables.php
- * Author: Krafty Sprouts Media, LLC
- * Description: Creates the scheduling run log.
+ * Creates the scheduling run log.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);
@@ -29,7 +29,6 @@ return new class extends Migration
             $table->bigInteger('started_at')->index();
             $table->boolean('manual');
             $table->integer('scheduled');
-            $table->integer('queued');
             $table->integer('failed');
             $table->string('ordered_by', 16);
             $table->string('ai_fallback', 32)->nullable();

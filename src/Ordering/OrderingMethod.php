@@ -1,12 +1,12 @@
 <?php
 /**
- * Filename: OrderingMethod.php
- * Author: Krafty Sprouts Media, LLC
- * Description: Which engine orders the queue when reordering is on.
+ * Which engine orders the queue when reordering is on.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

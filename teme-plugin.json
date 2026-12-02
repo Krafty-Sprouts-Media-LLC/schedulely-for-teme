@@ -14,7 +14,8 @@
     "license": "GPL-2.0-or-later",
     "capabilities": ["content.read", "content.write", "jobs", "ai", "notices.send"],
     "jobs": [
-        { "key": "run", "label": "Schedule the queued items", "long": true, "tries": 2, "backoff": [60] }
+        { "key": "run", "label": "Schedule the queued items", "long": true, "tries": 2, "backoff": [60] },
+        { "key": "preview", "label": "Preview publish times", "long": true, "tries": 1 }
     ],
     "schedules": [
         { "job": "run", "every": "day", "enabledBy": "auto_schedule", "everyFrom": "auto_interval" }
@@ -43,6 +44,12 @@
                 "label": "Schedule the queue now",
                 "description": "Assign publish times to the waiting items.",
                 "job": "run"
+            },
+            {
+                "id": "preview",
+                "label": "Preview publish times",
+                "description": "Shows times for up to five items in queue order in Tools > Jobs. Does not reserve times or use AI.",
+                "job": "preview"
             }
         ],
         "permissions": [
@@ -59,7 +66,7 @@
                     "id": "overview",
                     "label": "Overview",
                     "blocks": [
-                        { "type": "actions", "id": "schedule", "actions": ["run-now"] },
+                        { "type": "actions", "id": "schedule", "actions": ["run-now", "preview"] },
                         {
                             "type": "figures",
                             "id": "summary",
@@ -146,6 +153,9 @@
                 }
             ]
         },
+        "homePanels": [
+            { "id": "schedulely", "title": "Schedulely", "size": "large", "page": "overview", "blocks": ["summary"] }
+        ],
         "settingsSections": [
             { "id": "schedule", "label": "Schedule" },
             { "id": "queue", "label": "Queue" },

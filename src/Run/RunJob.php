@@ -1,12 +1,12 @@
 <?php
 /**
- * Filename: RunJob.php
- * Author: Krafty Sprouts Media, LLC
- * Description: The "run" job: a manual or scheduled run, with progress on the Jobs screen.
+ * The "run" job: a manual or scheduled run, with progress on the Jobs screen.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

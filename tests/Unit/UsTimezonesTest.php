@@ -1,13 +1,13 @@
 <?php
 /**
- * Filename: UsTimezonesTest.php
- * Author: Krafty Sprouts Media, LLC
- * Description: Finding a US state's timezone group in a title, and the part of the
- *              publishing window that falls in each group's waking hours.
+ * Finding a US state's timezone group in a title, and the part of the
+ * publishing window that falls in each group's waking hours.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

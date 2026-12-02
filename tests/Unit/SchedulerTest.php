@@ -1,19 +1,18 @@
 <?php
 /**
- * Filename: SchedulerTest.php
- * Author: Krafty Sprouts Media, LLC
- * Description: A whole scheduling run: where it starts, how it fills a half-full last
- *              day first, rolls to the next active day, handles failures and retries,
- *              and stops when told to.
+ * A whole scheduling run: where it starts, how it fills a half-full last
+ * day first, rolls to the next active day, handles failures and retries,
+ * and stops when told to.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);
 
-use KraftySprouts\Schedulely\Engine\ActingPeople;
 use KraftySprouts\Schedulely\Engine\RunSettings;
 use KraftySprouts\Schedulely\Engine\Scheduler;
 use KraftySprouts\Schedulely\Engine\SchedulingMode;
@@ -39,7 +38,6 @@ function engine(
     array $activeDays = [0, 1, 2, 3, 4, 5, 6],
     int $intervalMinutes = 40,
     int $seed = 1,
-    array $actors = [],
 ): Scheduler {
     $calendar = SiteCalendar::fromName('UTC');
     $window = new PublishingWindow($calendar, TimeOfDay::parse($start), TimeOfDay::parse($end));
@@ -52,7 +50,7 @@ function engine(
         new RunSettings($quota, $mode, $activeDays, 1800),
         $ledger,
         $ledger,
-        new ActingPeople('acting-1', $actors, new Randomizer(new Mt19937($seed))),
+        'acting-1',
     );
 }
 
@@ -244,16 +242,11 @@ it('reports progress and stops when the job is stopped', function (): void {
         ->and($ledger->timestamps)->toHaveCount(3);
 });
 
-it('acts as the fallback person, or as one of a pool when there is one', function (): void {
-    $solo = new FakeLedger;
-    engine($solo)->run(drafts(2), utc('2026-11-15 08:00'));
+it('always schedules as the person supplied for that run', function (): void {
+    $ledger = new FakeLedger;
+    engine($ledger)->run(drafts(2), utc('2026-11-15 08:00'));
 
-    $pooled = new FakeLedger;
-    engine($pooled, actors: ['u1', 'u2', 'u3'])->run(drafts(6), utc('2026-11-15 08:00'));
-
-    expect(array_unique(array_column($solo->writes, 'person')))->toBe(['acting-1'])
-        ->and(array_diff(array_column($pooled->writes, 'person'), ['u1', 'u2', 'u3']))->toBe([])
-        ->and(count(array_unique(array_column($pooled->writes, 'person'))))->toBeGreaterThan(1);
+    expect(array_unique(array_column($ledger->writes, 'person')))->toBe(['acting-1']);
 });
 
 it('never writes a time less than the safety buffer from now', function (): void {
@@ -270,7 +263,7 @@ it('puts a US timezone group inside its waking-hours overlap in Random mode', fu
     $calendar = SiteCalendar::fromName('America/New_York');
     $window = new PublishingWindow($calendar, TimeOfDay::parse('5:00 AM'), TimeOfDay::parse('11:00 AM'));
     $planner = new SlotPlanner($window, new Randomizer(new Mt19937(4)), 1800, 40 * 60);
-    $engine = new Scheduler($window, $calendar, $planner, new RunSettings(3, SchedulingMode::Random, [0, 1, 2, 3, 4, 5, 6], 1800), $ledger, $ledger, new ActingPeople('a', [], new Randomizer(new Mt19937(1))));
+    $engine = new Scheduler($window, $calendar, $planner, new RunSettings(3, SchedulingMode::Random, [0, 1, 2, 3, 4, 5, 6], 1800), $ledger, $ledger, 'a');
 
     $engine->run(drafts(3), utc('2026-11-14 00:00'), groups: ['p1' => 'pacific', 'p2' => 'pacific', 'p3' => 'pacific']);
 

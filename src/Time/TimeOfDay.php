@@ -1,13 +1,13 @@
 <?php
 /**
- * Filename: TimeOfDay.php
- * Author: Krafty Sprouts Media, LLC
- * Description: A clock time without a date, parsed from the 12 hour or 24 hour
- *              text people type into the window settings.
+ * A clock time without a date, parsed from the 12 hour or 24 hour
+ * text people type into the window settings.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

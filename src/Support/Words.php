@@ -1,13 +1,13 @@
 <?php
 /**
- * Filename: Words.php
- * Author: Krafty Sprouts Media, LLC
- * Description: The one place every word a person reads goes through, so a site in
- *              another language can translate it.
+ * The one place every word a person reads goes through, so a site in
+ * another language can translate it.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

@@ -1,12 +1,12 @@
 <?php
 /**
- * Filename: NoticeCheck.php
- * Author: Krafty Sprouts Media, LLC
- * Description: One status check, answered by a closure.
+ * One status check, answered by a closure.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

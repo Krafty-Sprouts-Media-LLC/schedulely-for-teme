@@ -1,13 +1,13 @@
 <?php
 /**
- * Filename: Scheduler.php
- * Author: Krafty Sprouts Media, LLC
- * Description: One scheduling run: finds where to start, fills the furthest day
- *              first, gives each queued item a time and rolls to the next active day.
+ * One scheduling run: finds where to start, fills the furthest day
+ * first, gives each queued item a time and rolls to the next active day.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);
@@ -42,7 +42,7 @@ final readonly class Scheduler
         private RunSettings $settings,
         private SlotLedger $ledger,
         private ItemScheduler $writer,
-        private ActingPeople $people,
+        private string $personId,
     ) {}
 
     /**
@@ -130,8 +130,7 @@ final readonly class Scheduler
                 }
             }
 
-            $person = $this->people->pick();
-            $failure = $this->write($item, $at, $person, $now);
+            $failure = $this->write($item, $at, $now);
 
             if ($failure === null) {
                 $scheduled[] = new ScheduledItem($item->id, $item->title, $at, $date);
@@ -141,7 +140,7 @@ final readonly class Scheduler
                 $errors[] = Words::say('Item :id could not be scheduled: :reason', ['id' => $item->id, 'reason' => $failure]);
                 $today++;
             } else {
-                $retry = $this->retry($item, $date, $used, $now, $person);
+                $retry = $this->retry($item, $date, $used, $now);
 
                 if ($retry === null) {
                     $errors[] = Words::say('Item :id could not be scheduled after :attempts attempts: :reason', [
@@ -266,13 +265,13 @@ final readonly class Scheduler
     /**
      * Refuses a time too close to now, then writes. Null when the item was scheduled.
      */
-    private function write(ItemRef $item, int $at, string $person, int $now): ?string
+    private function write(ItemRef $item, int $at, int $now): ?string
     {
         if ($at < $now + max(0, $this->settings->safetyBufferSeconds)) {
             return Words::say('The time is less than :minutes minutes from now.', ['minutes' => intdiv($this->settings->safetyBufferSeconds, 60)]);
         }
 
-        return $this->writer->schedule($item, $at, $person);
+        return $this->writer->schedule($item, $at, $this->personId);
     }
 
     /**
@@ -280,7 +279,7 @@ final readonly class Scheduler
      *
      * @return int|null the time the item was scheduled for, or null when every retry failed
      */
-    private function retry(ItemRef $item, string $date, array $used, int $now, string $person): ?int
+    private function retry(ItemRef $item, string $date, array $used, int $now): ?int
     {
         for ($attempt = 1; $attempt <= self::RANDOM_RETRIES; $attempt++) {
             $at = $this->planner->randomTime($date, $used, $now);
@@ -289,7 +288,7 @@ final readonly class Scheduler
                 return null;
             }
 
-            if ($this->write($item, $at, $person, $now) === null) {
+            if ($this->write($item, $at, $now) === null) {
                 return $at;
             }
         }

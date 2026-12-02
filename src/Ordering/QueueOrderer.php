@@ -1,12 +1,12 @@
 <?php
 /**
- * Filename: QueueOrderer.php
- * Author: Krafty Sprouts Media, LLC
- * Description: Decides how the queue is ordered before times are given out.
+ * Decides how the queue is ordered before times are given out.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

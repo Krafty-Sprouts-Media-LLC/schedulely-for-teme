@@ -1,14 +1,14 @@
 <?php
 /**
- * Filename: bootstrap.php
- * Author: Krafty Sprouts Media, LLC
- * Description: Loads the development site's Composer autoloader (Pest, Illuminate
- *              and teme/contracts live there) and adds this package's own
- *              namespaces. Set SCHEDULELY_TEME_DEV to point at another Teme copy.
+ * Loads the development site's Composer autoloader (Pest, Illuminate
+ * and teme/contracts live there) and adds this package's own
+ * namespaces. Set SCHEDULELY_TEME_DEV to point at another Teme copy.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);
@@ -24,5 +24,6 @@ if (! is_file($autoload)) {
 
 /** @var ClassLoader $loader */
 $loader = require $autoload;
+require $temeDev.'/tests/bootstrap.php';
 $loader->addPsr4('KraftySprouts\\Schedulely\\', dirname(__DIR__).'/src/');
 $loader->addPsr4('KraftySprouts\\Schedulely\\Tests\\', __DIR__.'/');

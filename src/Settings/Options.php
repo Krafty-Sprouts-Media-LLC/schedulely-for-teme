@@ -1,12 +1,12 @@
 <?php
 /**
- * Filename: Options.php
- * Author: Krafty Sprouts Media, LLC
- * Description: Schedulely's settings, read and checked once into one value object.
+ * Schedulely's settings, read and checked once into one value object.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

@@ -1,13 +1,13 @@
 <?php
 /**
- * Filename: SlotPlanner.php
- * Author: Krafty Sprouts Media, LLC
- * Description: Chooses publish instants inside one day's window: precomputed even
- *              slots for Sequential and Hybrid, trial and error for Random.
+ * Chooses publish instants inside one day's window: precomputed even
+ * slots for Sequential and Hybrid, trial and error for Random.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);

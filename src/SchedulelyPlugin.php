@@ -1,13 +1,13 @@
 <?php
 /**
- * Filename: SchedulelyPlugin.php
- * Author: Krafty Sprouts Media, LLC
- * Description: Schedulely's entry point: the class teme-plugin.json names, which Teme
- *              builds with the doors the plugin was granted.
+ * Schedulely's entry point: the class teme-plugin.json names, which Teme
+ * builds with the doors the plugin was granted.
  *
- * @package KraftySprouts\Schedulely
+ * @package krafty-sprouts/schedulely
  *
  * @since   0.1.0
+ *
+ * @license GPL-2.0-or-later
  */
 
 declare(strict_types=1);
@@ -17,6 +17,7 @@ namespace KraftySprouts\Schedulely;
 use Illuminate\Support\Facades\DB;
 use KraftySprouts\Schedulely\Admin\SchedulelyArea;
 use KraftySprouts\Schedulely\Run\ContentQueue;
+use KraftySprouts\Schedulely\Run\PreviewJob;
 use KraftySprouts\Schedulely\Run\RunJob;
 use KraftySprouts\Schedulely\Run\RunService;
 use KraftySprouts\Schedulely\Status\StatusChecks;
@@ -57,15 +58,20 @@ final class SchedulelyPlugin implements ChecksStatus, HasPluginArea, Plugin, Plu
     public function register(Hooks $hooks): void {}
 
     /**
-     * The handler used by both the Run now action and the schedule.
+     * Returns the handlers for scheduling and previewing publish times.
      *
-     * @return array{run: RunJob}
+     * @return array{run: RunJob, preview: PreviewJob}
      *
      * @since 0.1.0
      */
     public function jobs(): array
     {
-        return ['run' => new RunJob($this->service(), $this->notices)];
+        $service = $this->service();
+
+        return [
+            'run' => new RunJob($service, $this->notices),
+            'preview' => new PreviewJob($service, SiteCalendar::fromName($this->site->timeZone())),
+        ];
     }
 
     /**
