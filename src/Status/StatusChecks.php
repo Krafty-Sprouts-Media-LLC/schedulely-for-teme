@@ -21,7 +21,6 @@ use KraftySprouts\Schedulely\Engine\SchedulingMode;
 use KraftySprouts\Schedulely\Ordering\OrderingMethod;
 use KraftySprouts\Schedulely\Settings\Defaults;
 use KraftySprouts\Schedulely\Settings\Options;
-use KraftySprouts\Schedulely\Storage\QueueStore;
 use KraftySprouts\Schedulely\Storage\StateStore;
 use KraftySprouts\Schedulely\Support\Words;
 use KraftySprouts\Schedulely\Time\SiteCalendar;
@@ -66,8 +65,6 @@ final readonly class StatusChecks implements ChecksStatus
             new NoticeCheck($this->capacity(...)),
             new NoticeCheck($this->timezoneMode(...)),
             new NoticeCheck($this->aiKey(...)),
-            new NoticeCheck($this->emptyQueue(...)),
-            new NoticeCheck($this->pool(...)),
             new NoticeCheck($this->lastRun(...)),
             new NoticeCheck($this->lastRunProblems(...)),
         ];
@@ -118,35 +115,6 @@ final readonly class StatusChecks implements ChecksStatus
         }
 
         return new StatusNotice('warning', Words::say('Schedulely: AI ordering is chosen but no AI service key is saved, so PHP ordering is used.'), true);
-    }
-
-    private function emptyQueue(): ?StatusNotice
-    {
-        $options = Options::read($this->settings, $this->timezone);
-
-        if ((new StateStore($this->db))->get('last_run') !== null) {
-            return null;
-        }
-
-        if ((new QueueStore($this->db))->count($options->types, [$options->status]) > 0) {
-            return null;
-        }
-
-        return new StatusNotice('info', Words::say("Schedulely's queue is empty. Drafts join it when they are saved, so drafts saved before Schedulely was enabled join once they are saved again."));
-    }
-
-    private function pool(): ?StatusNotice
-    {
-        $options = Options::read($this->settings, $this->timezone);
-        $eligible = (new QueueStore($this->db))->count($options->types, [$options->status]);
-
-        if ($eligible <= $options->poolSize) {
-            return null;
-        }
-
-        return new StatusNotice('info', Words::say('Schedulely: :eligible items are queued, but each run loads :pool, oldest first. The rest wait for the next run; raise the pool size to take them all.', [
-            'eligible' => $eligible, 'pool' => $options->poolSize,
-        ]), true);
     }
 
     private function lastRun(): ?StatusNotice

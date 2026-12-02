@@ -13,9 +13,9 @@ declare(strict_types=1);
 
 namespace KraftySprouts\Schedulely\Ordering;
 
-use KraftySprouts\Schedulely\Queue\QueueItem;
 use KraftySprouts\Schedulely\Support\Words;
 use Random\Randomizer;
+use Teme\Contracts\Content\ItemRef;
 
 /**
  * Reorders with PHP or AI when asked to and allowed to (a person's manual run, never an
@@ -44,7 +44,7 @@ final readonly class QueueOrderer
     ) {}
 
     /**
-     * @param  list<QueueItem>  $items  oldest first
+     * @param  list<ItemRef>  $items  oldest first
      * @param  bool  $allowReorder  true for a manual run
      *
      * @since 0.1.0
@@ -65,7 +65,7 @@ final readonly class QueueOrderer
     }
 
     /**
-     * @param  list<QueueItem>  $items
+     * @param  list<ItemRef>  $items
      */
     private function viaAi(array $items): OrderResult
     {
@@ -95,11 +95,11 @@ final readonly class QueueOrderer
             assistantExcerpt: $outcome->assistantExcerpt, note: $outcome->note,
         ));
 
-        return new OrderResult(array_map(static fn (string $id): QueueItem => $byId[$id], $outcome->orderedIds), true, 'ai');
+        return new OrderResult(array_map(static fn (string $id): ItemRef => $byId[$id], $outcome->orderedIds), true, 'ai');
     }
 
     /**
-     * @param  list<QueueItem>  $items
+     * @param  list<ItemRef>  $items
      */
     private function viaPhp(array $items, string $why, string $errorCode = ''): OrderResult
     {
@@ -107,7 +107,7 @@ final readonly class QueueOrderer
 
         $this->log->append(new ReorderLogEntry(
             'success', 'php', count($items), errorCode: $errorCode,
-            assistantExcerpt: '{"ordered_ids":['.implode(',', array_map(static fn (QueueItem $item): string => $item->id, $ordered)).']}',
+            assistantExcerpt: '{"ordered_ids":['.implode(',', array_map(static fn (ItemRef $item): string => $item->id, $ordered)).']}',
             note: $why.' '.$this->php->summary($items),
         ));
 

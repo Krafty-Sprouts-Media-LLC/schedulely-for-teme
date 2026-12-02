@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KraftySprouts\Schedulely\Ordering;
 
-use KraftySprouts\Schedulely\Queue\QueueItem;
+use Teme\Contracts\Content\ItemRef;
 
 /**
  * The ordered queue; `reordered` is true only when PHP or AI ordering ran, not for a
@@ -24,7 +24,7 @@ use KraftySprouts\Schedulely\Queue\QueueItem;
 final readonly class OrderResult
 {
     /**
-     * @param  list<QueueItem>  $items
+     * @param  list<ItemRef>  $items
      * @param  string  $method  php, ai or an empty string when nothing reordered the queue
      *
      * @since 0.1.0

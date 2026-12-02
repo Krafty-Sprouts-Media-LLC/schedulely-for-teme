@@ -15,8 +15,8 @@ declare(strict_types=1);
 namespace KraftySprouts\Schedulely\Ordering;
 
 use JsonException;
-use KraftySprouts\Schedulely\Queue\QueueItem;
 use KraftySprouts\Schedulely\Support\Words;
+use Teme\Contracts\Content\ItemRef;
 use Teme\Contracts\Http\AnswerTooLarge;
 use Teme\Contracts\Http\HostRefused;
 use Teme\Contracts\Http\HttpAnswer;
@@ -66,7 +66,7 @@ final readonly class AiOrderer
     }
 
     /**
-     * @param  list<QueueItem>  $items
+     * @param  list<ItemRef>  $items
      *
      * @since 0.1.0
      */
@@ -104,7 +104,7 @@ final readonly class AiOrderer
     }
 
     /**
-     * @param  list<QueueItem>  $items
+     * @param  list<ItemRef>  $items
      *
      * @return array<string, mixed>
      */
@@ -147,7 +147,7 @@ final readonly class AiOrderer
         .'Output only valid JSON, no markdown fences, no commentary.';
 
     /**
-     * @param  list<QueueItem>  $items
+     * @param  list<ItemRef>  $items
      */
     private function read(HttpAnswer $answer, array $items, string $key): AiOutcome
     {

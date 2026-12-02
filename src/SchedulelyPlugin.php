@@ -22,10 +22,8 @@ use KraftySprouts\Schedulely\Run\RunJob;
 use KraftySprouts\Schedulely\Run\RunNowTrigger;
 use KraftySprouts\Schedulely\Run\RunService;
 use KraftySprouts\Schedulely\Status\StatusChecks;
-use KraftySprouts\Schedulely\Storage\QueueStore;
-use KraftySprouts\Schedulely\Storage\QueueTracker;
-use KraftySprouts\Schedulely\Storage\SlotStore;
 use Random\Randomizer;
+use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Hooks\Hooks;
 use Teme\Contracts\Http\OutboundHttp;
@@ -38,8 +36,7 @@ use Teme\Contracts\Site\SiteInfo;
 use Teme\Contracts\Status\ChecksStatus;
 
 /**
- * Listens to content hooks to learn the queue, runs the scheduling engine as two
- * background jobs, and raises status notices. Settings are read when a run starts,
+ * Runs the scheduling engine as background jobs and raises status notices. Settings are read when a run starts,
  * never here, so a saved change counts on the next run.
  *
  * @since 0.1.0
@@ -51,21 +48,19 @@ final class SchedulelyPlugin implements ChecksStatus, Plugin, PluginHasJobs
         private readonly SettingsReader $settings,
         private readonly SecretReader $secrets,
         private readonly ContentWriter $writer,
+        private readonly ContentReader $reader,
         private readonly OutboundHttp $http,
         private readonly Jobs $jobs,
         private readonly SiteInfo $site,
     ) {}
 
     /**
-     * Subscribes to the content hooks and to settings changes. Nothing slow happens here.
+     * Subscribes to settings changes. Nothing slow happens here.
      *
      * @since 0.1.0
      */
     public function register(Hooks $hooks): void
     {
-        $db = $this->db();
-
-        (new QueueTracker(new QueueStore($db), new SlotStore($db, []), static fn (): int => time()))->register($hooks);
         (new RunNowTrigger($this->settings, $this->jobs))->register($hooks);
     }
 
@@ -98,7 +93,7 @@ final class SchedulelyPlugin implements ChecksStatus, Plugin, PluginHasJobs
 
     private function service(): RunService
     {
-        return new RunService($this->settings, $this->secrets, $this->writer, $this->http, $this->db(), static fn (): int => time(), new Randomizer, $this->site->timeZone());
+        return new RunService($this->settings, $this->secrets, $this->writer, $this->reader, $this->http, $this->db(), static fn (): int => time(), new Randomizer, $this->site->timeZone());
     }
 
     private function db(): ConnectionInterface

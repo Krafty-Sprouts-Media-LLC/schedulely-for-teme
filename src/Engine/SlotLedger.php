@@ -14,8 +14,7 @@ declare(strict_types=1);
 namespace KraftySprouts\Schedulely\Engine;
 
 /**
- * Teme offers a plugin no way to list scheduled items, so Schedulely keeps this
- * ledger itself, from the hooks that tell it of each schedule.
+ * The existing publish times visible to the person a run acts for.
  *
  * @since 0.1.0
  */

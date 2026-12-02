@@ -21,10 +21,10 @@ use KraftySprouts\Schedulely\Ordering\QueueOrderer;
 use KraftySprouts\Schedulely\Ordering\ReorderLog;
 use KraftySprouts\Schedulely\Ordering\ReorderLogEntry;
 use KraftySprouts\Schedulely\Ordering\Spread;
-use KraftySprouts\Schedulely\Queue\QueueItem;
 use KraftySprouts\Schedulely\Tests\Support\FakeHttp;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
+use Teme\Contracts\Content\ItemRef;
 use Teme\Contracts\Http\HttpAnswer;
 
 final class MemoryLog implements ReorderLog
@@ -41,18 +41,18 @@ final class MemoryLog implements ReorderLog
 function seriesQueue(): array
 {
     return [
-        new QueueItem('1', 'post', 'Best Pizza in Texas', 'en', 'draft', 1),
-        new QueueItem('2', 'post', 'Best Pizza in Ohio', 'en', 'draft', 2),
-        new QueueItem('3', 'post', 'Best Pizza in Utah', 'en', 'draft', 3),
-        new QueueItem('4', 'post', 'Best Tacos in Texas', 'en', 'draft', 4),
-        new QueueItem('5', 'post', 'Best Tacos in Ohio', 'en', 'draft', 5),
-        new QueueItem('6', 'post', 'An Unrelated Post', 'en', 'draft', 6),
+        new ItemRef('1', 'post', 'Best Pizza in Texas', 'draft', null, 'en'),
+        new ItemRef('2', 'post', 'Best Pizza in Ohio', 'draft', null, 'en'),
+        new ItemRef('3', 'post', 'Best Pizza in Utah', 'draft', null, 'en'),
+        new ItemRef('4', 'post', 'Best Tacos in Texas', 'draft', null, 'en'),
+        new ItemRef('5', 'post', 'Best Tacos in Ohio', 'draft', null, 'en'),
+        new ItemRef('6', 'post', 'An Unrelated Post', 'draft', null, 'en'),
     ];
 }
 
 function orderIds(array $items): array
 {
-    return array_map(static fn (QueueItem $item): string => $item->id, $items);
+    return array_map(static fn (ItemRef $item): string => $item->id, $items);
 }
 
 function queueOrderer(bool $enabled, OrderingMethod $method, bool $shuffle, MemoryLog $log, ?AiOrderer $ai = null, int $seed = 3): QueueOrderer

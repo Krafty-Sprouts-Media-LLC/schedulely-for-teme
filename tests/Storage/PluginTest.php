@@ -29,3 +29,14 @@ it('accepts multiple content types from the site picker', function (): void {
 
     expect($plugin->runJob('run')->state)->toBe(JobRun::FINISHED);
 });
+
+it('schedules drafts created before Schedulely was enabled, up to the pool size', function (): void {
+    $oldest = $this->draft('Already in the queue');
+    $waiting = $this->draft('Still waiting');
+    $plugin = $this->plugin(dirname(__DIR__, 2))->enable();
+    $plugin->changeSettings(['pool_size' => 1, 'scheduling_mode' => 'sequential']);
+
+    expect($plugin->runJob('run')->state)->toBe(JobRun::FINISHED);
+    $this->assertDatabaseHas('contents', ['id' => $oldest->id, 'status' => 'scheduled']);
+    $this->assertDatabaseHas('contents', ['id' => $waiting->id, 'status' => 'draft']);
+});

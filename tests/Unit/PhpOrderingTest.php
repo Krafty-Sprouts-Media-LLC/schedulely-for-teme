@@ -15,16 +15,16 @@ declare(strict_types=1);
 use KraftySprouts\Schedulely\Ordering\PhpOrderer;
 use KraftySprouts\Schedulely\Ordering\SeriesStem;
 use KraftySprouts\Schedulely\Ordering\Spread;
-use KraftySprouts\Schedulely\Queue\QueueItem;
+use Teme\Contracts\Content\ItemRef;
 
-function queued(string $id, string $title): QueueItem
+function queued(string $id, string $title): ItemRef
 {
-    return new QueueItem($id, 'post', $title, 'en', 'draft', 1000);
+    return new ItemRef($id, 'post', $title, 'draft', null, 'en');
 }
 
 function ids(array $items): array
 {
-    return array_map(static fn (QueueItem $item): string => $item->id, $items);
+    return array_map(static fn (ItemRef $item): string => $item->id, $items);
 }
 
 function seriesFixture(): array
@@ -80,7 +80,7 @@ it('never puts two items of a big series side by side when the rest can separate
     }
 
     $ordered = (new PhpOrderer(Spread::Even))->order($items);
-    $stems = array_map(static fn (QueueItem $item): string => SeriesStem::of($item->title), $ordered);
+    $stems = array_map(static fn (ItemRef $item): string => SeriesStem::of($item->title), $ordered);
 
     foreach ($stems as $position => $stem) {
         if ($position > 0 && str_starts_with($stem, 'guide to parking')) {

@@ -5,16 +5,16 @@ Spreads queued drafts across future publishing windows. Items in the chosen stat
 ## Capabilities and hooks (`teme-plugin.json`)
 
 - Capabilities: `content.read`, `content.write`, `jobs`, `http` (hosts `api.deepseek.com`, `api.openai.com`, `openrouter.ai`, only when AI ordering is on).
-- Hooks: `ContentSaved`, `ContentScheduled`, `ContentPublished`, `ContentUnpublished`, `ContentTrashed`, `ContentRestored`, `ContentDeleted` (they keep the plugin's queue and ledger tables), and `SettingsChanged` (the "Run now" toggle).
+- Hooks: `SettingsChanged` (the "Run now" toggle).
 - Jobs: `run` (a person's run, with progress) and `auto-run` (queued hourly by the schedule; gates itself on the "Schedule automatically" setting and its interval).
-- Tables (`owns`): `schedulely_queue`, `schedulely_slots`, `schedulely_state`, `schedulely_reorder_log`, from `database/migrations`.
+- Tables (`owns`): `schedulely_state`, `schedulely_reorder_log`, from `database/migrations`.
 - Settings: one group, `plugin.schedulely`, declared under `contributes.settings`; the key `ai_api_key` is a secret. Settings are read when a run starts, never in a constructor.
 - Runs act for the person Teme provides. Automatic runs use the administrator who enabled Schedulely; the site time zone comes from `SiteInfo`.
 
 ## Layout
 
 - `src/Time`, `src/Engine`, `src/Ordering`: pure logic with no Teme or Laravel in it (window, capacity, slot planner, scheduler, PHP and AI ordering, US timezones).
-- `src/Storage`: the four stores and `QueueTracker` (hooks to tables). `src/Run`: `RunService`, `AutoRunner`, the two jobs, `RunNowTrigger`. `src/Status`: the notices raised on every admin page. `src/Settings`: `Defaults` and `Options`.
+- `src/Storage`: the run state and ordering stores. `src/Run`: `ContentQueue`, `RunService`, `AutoRunner`, the two jobs, and `RunNowTrigger`. `src/Status`: the notices raised on every admin page. `src/Settings`: `Defaults` and `Options`.
 - `src/SchedulelyPlugin.php` is the only class Teme builds.
 
 Rules for this package: `declare(strict_types=1)`; a file header (filename, author, description, `@package`, `@since`) on every PHP file and `@since` on every class and public method; every sentence a person reads goes through `Support\Words::say()`; no class from Teme's `App` namespace, ever; no real API key in a file or a test (tests use `FakeHttp` and a dummy key).

@@ -18,13 +18,13 @@ use KraftySprouts\Schedulely\Engine\RunSettings;
 use KraftySprouts\Schedulely\Engine\Scheduler;
 use KraftySprouts\Schedulely\Engine\SchedulingMode;
 use KraftySprouts\Schedulely\Engine\SlotPlanner;
-use KraftySprouts\Schedulely\Queue\QueueItem;
 use KraftySprouts\Schedulely\Tests\Support\FakeLedger;
 use KraftySprouts\Schedulely\Time\PublishingWindow;
 use KraftySprouts\Schedulely\Time\SiteCalendar;
 use KraftySprouts\Schedulely\Time\TimeOfDay;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
+use Teme\Contracts\Content\ItemRef;
 use Teme\Contracts\Jobs\JobStopped;
 
 /**
@@ -65,7 +65,7 @@ function drafts(int $count, string $prefix = 'p'): array
 {
     $items = [];
     for ($i = 1; $i <= $count; $i++) {
-        $items[] = new QueueItem("{$prefix}{$i}", 'post', "Draft {$i}", 'en', 'draft', $i);
+        $items[] = new ItemRef("{$prefix}{$i}", 'post', "Draft {$i}", 'draft', null, 'en');
     }
 
     return $items;

@@ -15,15 +15,14 @@ declare(strict_types=1);
 namespace KraftySprouts\Schedulely\Engine;
 
 use KraftySprouts\Schedulely\Ordering\UsTimezones;
-use KraftySprouts\Schedulely\Queue\QueueItem;
 use KraftySprouts\Schedulely\Support\Words;
 use KraftySprouts\Schedulely\Time\PublishingWindow;
 use KraftySprouts\Schedulely\Time\SiteCalendar;
+use Teme\Contracts\Content\ItemRef;
 
 /**
  * The engine. It takes an ordered queue and "now", and writes through ItemScheduler.
- * It knows nothing of Teme, so every rule of WordPress's Schedulely_Scheduler is
- * testable on its own.
+ * It uses Teme's item references as values and runs independently of the site.
  *
  * @since 0.1.0
  */
@@ -47,7 +46,7 @@ final readonly class Scheduler
     ) {}
 
     /**
-     * @param  list<QueueItem>  $queue  in the order they should be published
+     * @param  list<ItemRef>  $queue  in the order they should be published
      * @param  int  $now  Unix time of the run
      * @param  (callable(int, int): void)|null  $progress  called with items done and total; may throw JobStopped to end the run
      * @param  int  $progressEvery  how many items between progress calls
@@ -255,7 +254,7 @@ final readonly class Scheduler
      *
      * @return array{0: int, 1: int}|null
      */
-    private function band(?array $groups, QueueItem $item, string $date): ?array
+    private function band(?array $groups, ItemRef $item, string $date): ?array
     {
         if ($groups === null) {
             return null;
@@ -267,7 +266,7 @@ final readonly class Scheduler
     /**
      * Refuses a time too close to now, then writes. Null when the item was scheduled.
      */
-    private function write(QueueItem $item, int $at, string $person, int $now): ?string
+    private function write(ItemRef $item, int $at, string $person, int $now): ?string
     {
         if ($at < $now + max(0, $this->settings->safetyBufferSeconds)) {
             return Words::say('The time is less than :minutes minutes from now.', ['minutes' => intdiv($this->settings->safetyBufferSeconds, 60)]);
@@ -281,7 +280,7 @@ final readonly class Scheduler
      *
      * @return int|null the time the item was scheduled for, or null when every retry failed
      */
-    private function retry(QueueItem $item, string $date, array $used, int $now, string $person): ?int
+    private function retry(ItemRef $item, string $date, array $used, int $now, string $person): ?int
     {
         for ($attempt = 1; $attempt <= self::RANDOM_RETRIES; $attempt++) {
             $at = $this->planner->randomTime($date, $used, $now);

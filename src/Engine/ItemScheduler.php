@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KraftySprouts\Schedulely\Engine;
 
-use KraftySprouts\Schedulely\Queue\QueueItem;
+use Teme\Contracts\Content\ItemRef;
 
 /**
  * Schedules one item for one instant. In the plugin this is ContentWriter; in tests,
@@ -30,5 +30,5 @@ interface ItemScheduler
      *
      * @since 0.1.0
      */
-    public function schedule(QueueItem $item, int $at, string $actingPerson): ?string;
+    public function schedule(ItemRef $item, int $at, string $actingPerson): ?string;
 }

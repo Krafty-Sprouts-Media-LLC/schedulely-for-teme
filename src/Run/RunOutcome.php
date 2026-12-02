@@ -2,7 +2,7 @@
 /**
  * Filename: RunOutcome.php
  * Author: Krafty Sprouts Media, LLC
- * Description: What a run came to, including the queue counts WordPress's email carried.
+ * Description: What happened in a scheduling run.
  *
  * @package KraftySprouts\Schedulely
  *
@@ -16,8 +16,7 @@ namespace KraftySprouts\Schedulely\Run;
 use KraftySprouts\Schedulely\Engine\RunReport;
 
 /**
- * Whether a run happened, why not if it did not, and the engine's report with how many
- * items were eligible, not loaded because of the pool size, and still waiting after.
+ * Whether a run started, its reason if skipped, and the engine's report.
  *
  * @since 0.1.0
  */
@@ -28,10 +27,6 @@ final readonly class RunOutcome
         public bool $ran,
         public string $reason,
         public RunReport $report,
-        public int $eligibleAtStart = 0,
-        public int $notLoaded = 0,
-        public int $eligibleRemaining = 0,
-        public string $orderedBy = '',
         public bool $quiet = false,
     ) {}
 

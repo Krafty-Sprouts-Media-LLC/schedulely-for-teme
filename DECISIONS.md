@@ -20,8 +20,6 @@ Made without asking, each with why. Newest at the end.
 
 **D9. Randomness and time are injected.** `Random\Randomizer` and a `Clock` are constructor arguments so every algorithm is deterministic under test. WordPress's `rand()`, `shuffle()` and `time()` calls were the only non-determinism in the engine.
 
-**D10. The queue is Schedulely's own table** (FINDINGS W1). It stores the ID, type, title, language, status and when Schedulely first saw the item. "Oldest first" means oldest first seen.
-
 **D11. Slot-based and random placement keep WordPress's exact rules**, including its quirks: Sequential/Hybrid ignore the minimum interval; a failed slot counts toward the day's quota so the day advances; the safety buffer is applied to the start of the usable span.
 
 **D12. WordPress options that were filters** (`schedulely_schedule_safety_buffer_seconds`, `schedulely_max_posts_per_run`, `schedulely_ai_reorder_*`) are settings or fixed constants. Where it was a developer-only filter with a sensible fixed value (AI temperature 0.3, 64K token ceiling, 3600 s timeouts), it is a constant in `Defaults`.

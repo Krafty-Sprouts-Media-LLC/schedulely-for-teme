@@ -26,24 +26,23 @@ use KraftySprouts\Schedulely\Ordering\OrderingMethod;
 use KraftySprouts\Schedulely\Ordering\PhpOrderer;
 use KraftySprouts\Schedulely\Ordering\QueueOrderer;
 use KraftySprouts\Schedulely\Ordering\UsTimezones;
-use KraftySprouts\Schedulely\Queue\QueueItem;
 use KraftySprouts\Schedulely\Settings\Defaults;
 use KraftySprouts\Schedulely\Settings\Options;
-use KraftySprouts\Schedulely\Storage\QueueStore;
 use KraftySprouts\Schedulely\Storage\ReorderLogStore;
-use KraftySprouts\Schedulely\Storage\SlotStore;
 use KraftySprouts\Schedulely\Storage\StateStore;
 use KraftySprouts\Schedulely\Time\PublishingWindow;
 use KraftySprouts\Schedulely\Time\SiteCalendar;
 use Random\Randomizer;
+use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentWriter;
+use Teme\Contracts\Content\ItemRef;
 use Teme\Contracts\Http\OutboundHttp;
 use Teme\Contracts\Settings\SecretReader;
 use Teme\Contracts\Settings\SettingsReader;
 
 /**
  * One run, start to finish. Everything it touches is passed in, so the whole path is
- * testable against SQLite and fakes. Settings are read here, at the start of every run,
+ * testable in isolation. Settings are read here, at the start of every run,
  * never in a constructor.
  *
  * @since 0.1.0
@@ -59,6 +58,7 @@ final readonly class RunService
         private SettingsReader $settings,
         private SecretReader $secrets,
         private ContentWriter $writer,
+        private ContentReader $reader,
         private OutboundHttp $http,
         private ConnectionInterface $db,
         private Closure $clock,
@@ -78,12 +78,20 @@ final readonly class RunService
         $options = Options::read($this->settings, $this->timezone);
         $now = ($this->clock)();
 
-        $queue = new QueueStore($this->db);
-        $slots = new SlotStore($this->db, $options->types);
-        $statuses = [$options->status];
+        $queue = new ContentQueue($this->reader);
+        $items = [];
+        foreach ($queue->items($options->status, $options->types, $personId, $options->poolSize) as $queued) {
+            $items[] = $queued->item;
+        }
 
-        $eligible = $queue->count($options->types, $statuses);
-        $items = $queue->oldest($options->types, $statuses, $options->poolSize);
+        $times = [];
+        if ($items !== []) {
+            foreach ($queue->items('scheduled', $options->types, $personId) as $scheduled) {
+                if ($scheduled->scheduledFor !== null) {
+                    $times[] = $scheduled->scheduledFor->getTimestamp();
+                }
+            }
+        }
 
         $calendar = SiteCalendar::fromName($options->timezone);
         $window = new PublishingWindow($calendar, $options->start, $options->end);
@@ -91,7 +99,7 @@ final readonly class RunService
         $scheduler = new Scheduler(
             $window, $calendar, $planner,
             new RunSettings($options->quota, $options->mode, $options->activeDays, $options->safetyBufferSeconds),
-            $slots, new WriterItemScheduler($this->writer, $queue, $slots),
+            new ScheduledSlots($times), new WriterItemScheduler($this->writer),
             new ActingPeople($personId, [], $this->random),
         );
 
@@ -99,13 +107,12 @@ final readonly class RunService
         $groups = $options->timezoneOrdering && $ordered->reordered ? $this->groups($ordered->items) : null;
 
         $report = $scheduler->run($ordered->items, $now, $progress, $options->batchSize, $groups);
-        $remaining = $queue->count($options->types, $statuses);
 
         if ($items !== []) {
             $this->remember($report, $now, $manual, $ordered->method);
         }
 
-        return new RunOutcome(true, '', $report, $eligible, max(0, $eligible - count($items)), $remaining, $ordered->method);
+        return new RunOutcome(true, '', $report);
     }
 
     private function orderer(Options $options): QueueOrderer
@@ -126,7 +133,7 @@ final readonly class RunService
     }
 
     /**
-     * @param  list<QueueItem>  $items
+     * @param  list<ItemRef>  $items
      *
      * @return array<string, string>
      */

@@ -15,7 +15,7 @@ namespace KraftySprouts\Schedulely\Tests\Support;
 
 use KraftySprouts\Schedulely\Engine\ItemScheduler;
 use KraftySprouts\Schedulely\Engine\SlotLedger;
-use KraftySprouts\Schedulely\Queue\QueueItem;
+use Teme\Contracts\Content\ItemRef;
 
 /**
  * Holds scheduled timestamps in an array, and doubles as the ItemScheduler that adds
@@ -52,7 +52,7 @@ final class FakeLedger implements ItemScheduler, SlotLedger
         return array_values(array_filter($this->timestamps, static fn (int $t): bool => $t >= $from && $t <= $to));
     }
 
-    public function schedule(QueueItem $item, int $at, string $actingPerson): ?string
+    public function schedule(ItemRef $item, int $at, string $actingPerson): ?string
     {
         if (($this->failures[$item->id] ?? 0) > 0) {
             $this->failures[$item->id]--;

@@ -14,8 +14,8 @@ declare(strict_types=1);
 
 namespace KraftySprouts\Schedulely\Ordering;
 
-use KraftySprouts\Schedulely\Queue\QueueItem;
 use KraftySprouts\Schedulely\Support\Words;
+use Teme\Contracts\Content\ItemRef;
 
 /**
  * Groups items by series stem, largest series first, then interleaves the groups.
@@ -29,9 +29,9 @@ final readonly class PhpOrderer
     public function __construct(private Spread $spread) {}
 
     /**
-     * @param  list<QueueItem>  $items
+     * @param  list<ItemRef>  $items
      *
-     * @return list<QueueItem> the same items in publishing order
+     * @return list<ItemRef> the same items in publishing order
      *
      * @since 0.1.0
      */
@@ -45,7 +45,7 @@ final readonly class PhpOrderer
     /**
      * A sentence for the reorder log saying how the queue was grouped.
      *
-     * @param  list<QueueItem>  $items
+     * @param  list<ItemRef>  $items
      *
      * @since 0.1.0
      */
@@ -72,9 +72,9 @@ final readonly class PhpOrderer
     }
 
     /**
-     * @param  list<QueueItem>  $items
+     * @param  list<ItemRef>  $items
      *
-     * @return array<string, list<QueueItem>> stem to members, largest group first
+     * @return array<string, list<ItemRef>> stem to members, largest group first
      */
     private function group(array $items): array
     {
@@ -94,9 +94,9 @@ final readonly class PhpOrderer
      * Each item gets the target position (i + 0.5) / n within its own series; sorting by
      * it keeps every series evenly spaced from the first publish day to the last.
      *
-     * @param  array<string, list<QueueItem>>  $groups
+     * @param  array<string, list<ItemRef>>  $groups
      *
-     * @return list<QueueItem>
+     * @return list<ItemRef>
      */
     private function even(array $groups): array
     {
@@ -112,13 +112,13 @@ final readonly class PhpOrderer
 
         usort($tagged, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
 
-        return array_map(static fn (array $pair): QueueItem => $pair[1], $tagged);
+        return array_map(static fn (array $pair): ItemRef => $pair[1], $tagged);
     }
 
     /**
-     * @param  array<string, list<QueueItem>>  $groups
+     * @param  array<string, list<ItemRef>>  $groups
      *
-     * @return list<QueueItem>
+     * @return list<ItemRef>
      */
     private function roundRobin(array $groups): array
     {

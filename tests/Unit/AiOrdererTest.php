@@ -15,8 +15,8 @@ declare(strict_types=1);
 
 use KraftySprouts\Schedulely\Ordering\AiOrderer;
 use KraftySprouts\Schedulely\Ordering\AiProvider;
-use KraftySprouts\Schedulely\Queue\QueueItem;
 use KraftySprouts\Schedulely\Tests\Support\FakeHttp;
+use Teme\Contracts\Content\ItemRef;
 use Teme\Contracts\Http\AnswerTooLarge;
 use Teme\Contracts\Http\HostRefused;
 use Teme\Contracts\Http\HttpAnswer;
@@ -30,10 +30,10 @@ function chatAnswer(string $content, int $status = 200, int $tokens = 120): Http
 function aiItems(): array
 {
     return [
-        new QueueItem('01a', 'post', 'Best Pizza in Texas', 'en', 'draft', 1),
-        new QueueItem('01b', 'post', 'Best Pizza in Ohio', 'en', 'draft', 2),
-        new QueueItem('01c', 'post', 'Best Tacos in Texas', 'en', 'draft', 3),
-        new QueueItem('01d', 'post', 'A Standalone Piece', 'en', 'draft', 4),
+        new ItemRef('01a', 'post', 'Best Pizza in Texas', 'draft', null, 'en'),
+        new ItemRef('01b', 'post', 'Best Pizza in Ohio', 'draft', null, 'en'),
+        new ItemRef('01c', 'post', 'Best Tacos in Texas', 'draft', null, 'en'),
+        new ItemRef('01d', 'post', 'A Standalone Piece', 'draft', null, 'en'),
     ];
 }
 
