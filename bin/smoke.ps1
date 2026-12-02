@@ -33,7 +33,7 @@ Step 'Enable (agrees to what the manifest asks for)' { php artisan teme:plugins:
 Step 'Run waiting database changes' { php artisan teme:plugins:migrate krafty-sprouts/schedulely }
 
 Write-Host '== Tables exist'
-$tables = 'schedulely_state', 'schedulely_reorder_log'
+$tables = 'schedulely_runs', 'schedulely_reorder_log'
 foreach ($table in $tables) {
     $answer = php artisan tinker --execute="echo Illuminate\Support\Facades\Schema::hasTable('$table') ? 'yes' : 'no';" | Select-Object -Last 1
     if ($answer -ne 'yes') { throw "Table $table is missing." }

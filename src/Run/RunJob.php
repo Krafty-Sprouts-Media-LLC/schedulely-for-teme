@@ -14,8 +14,12 @@ declare(strict_types=1);
 namespace KraftySprouts\Schedulely\Run;
 
 use KraftySprouts\Schedulely\Support\Words;
+use Teme\Contracts\Content\ReadRefused;
 use Teme\Contracts\Jobs\JobContext;
+use Teme\Contracts\Jobs\JobFailed;
 use Teme\Contracts\Jobs\JobHandler;
+use Teme\Contracts\Notices\NoticeMessage;
+use Teme\Contracts\Notices\Notices;
 
 /**
  * Replaces WordPress's batched "Schedule Now" AJAX loop: one background job, reporting
@@ -26,23 +30,40 @@ use Teme\Contracts\Jobs\JobHandler;
 final readonly class RunJob implements JobHandler
 {
     /** @since 0.1.0 */
-    public function __construct(private RunService $service) {}
+    public function __construct(private RunService $service, private Notices $notices) {}
 
     /**
      * @since 0.1.0
      */
     public function handle(JobContext $context): void
     {
-        $outcome = $this->service->run(
-            manual: ($context->payload()['action'] ?? null) === 'run-now',
-            personId: $context->personId(),
-            progress: static function (int $done, int $total) use ($context): void {
-                $context->progress($done, $total, Words::say('Scheduled :done of :total items.', ['done' => $done, 'total' => $total]));
-            },
-        );
+        $manual = ($context->payload()['action'] ?? null) === 'run-now';
 
-        if (! $outcome->ran || $outcome->report->queueTotal === 0) {
-            $context->progress(0, 0, $outcome->reason !== '' ? $outcome->reason : $outcome->report->message);
+        try {
+            $report = $this->service->run(
+                manual: $manual,
+                personId: $context->personId(),
+                progress: static function (int $done, int $total) use ($context): void {
+                    $context->progress($done, $total, Words::say('Processed :done of :total items.', ['done' => $done, 'total' => $total]));
+                },
+            );
+        } catch (JobFailed|ReadRefused $failure) {
+            if (! $manual) {
+                $this->notify('run_failed', Words::say('Schedulely could not run'), $failure->getMessage());
+            }
+
+            throw JobFailed::permanently($failure->getMessage());
         }
+
+        $context->summary($report->summary());
+
+        if (! $manual) {
+            $this->notify('run_finished', Words::say('Schedulely finished'), $report->summary());
+        }
+    }
+
+    private function notify(string $kind, string $subject, string $message): void
+    {
+        $this->notices->sendToAudience($kind, new NoticeMessage($subject, [mb_substr($message, 0, 500)]));
     }
 }

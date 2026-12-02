@@ -24,9 +24,15 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('schedulely_state', function (Blueprint $table): void {
-            $table->string('name', 64)->primary();
-            $table->text('value');
+        Schema::create('schedulely_runs', function (Blueprint $table): void {
+            $table->id();
+            $table->bigInteger('started_at')->index();
+            $table->boolean('manual');
+            $table->integer('scheduled');
+            $table->integer('queued');
+            $table->integer('failed');
+            $table->string('ordered_by', 16);
+            $table->string('summary', 500);
         });
 
         Schema::create('schedulely_reorder_log', function (Blueprint $table): void {

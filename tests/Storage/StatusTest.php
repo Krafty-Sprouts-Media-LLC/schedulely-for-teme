@@ -13,12 +13,9 @@
 
 declare(strict_types=1);
 
-use Illuminate\Database\ConnectionInterface;
 use KraftySprouts\Schedulely\Status\StatusChecks;
-use KraftySprouts\Schedulely\Storage\StateStore;
 use KraftySprouts\Schedulely\Tests\Support\ArraySettings;
 use KraftySprouts\Schedulely\Tests\Support\FixedSecret;
-use KraftySprouts\Schedulely\Tests\Support\TestDatabase;
 use Teme\Contracts\Status\StatusNotice;
 
 const STATUS_NOW = 1_794_988_800;
@@ -26,14 +23,12 @@ const STATUS_NOW = 1_794_988_800;
 /**
  * @param  array<string, mixed>  $settings
  *
- * @return array{0: list<StatusNotice>, 1: ConnectionInterface}
+ * @return list<StatusNotice>
  */
 function notices(array $settings = [], ?string $key = null): array
 {
-    $db = TestDatabase::fresh();
-
     $good = ['posts_per_day' => 3, 'scheduling_mode' => 'sequential', 'start_time' => '9:00 AM', 'end_time' => '5:00 PM'];
-    $checks = new StatusChecks(new ArraySettings(['plugin.schedulely' => $settings + $good]), new FixedSecret($key), $db, static fn (): int => STATUS_NOW, 'UTC');
+    $checks = new StatusChecks(new ArraySettings(['plugin.schedulely' => $settings + $good]), new FixedSecret($key), static fn (): int => STATUS_NOW, 'UTC');
 
     $found = [];
     foreach ($checks->statusChecks() as $check) {
@@ -44,7 +39,7 @@ function notices(array $settings = [], ?string $key = null): array
         }
     }
 
-    return [$found, $db];
+    return $found;
 }
 
 function messages(array $notices): array
@@ -53,13 +48,13 @@ function messages(array $notices): array
 }
 
 it('is quiet when everything is set up and nothing needs saying', function (): void {
-    [$found] = notices();
+    $found = notices();
 
     expect($found)->toBe([]);
 });
 
 it('warns when the window cannot hold the daily quota, and says what would fix it', function (): void {
-    [$found] = notices(['posts_per_day' => 8, 'scheduling_mode' => 'random', 'start_time' => '5:00 PM', 'end_time' => '11:00 PM', 'min_interval' => 40]);
+    $found = notices(['posts_per_day' => 8, 'scheduling_mode' => 'random', 'start_time' => '5:00 PM', 'end_time' => '11:00 PM', 'min_interval' => 40]);
 
     expect($found)->toHaveCount(1)
         ->and($found[0]->level)->toBe('warning')
@@ -68,43 +63,19 @@ it('warns when the window cannot hold the daily quota, and says what would fix i
 });
 
 it('says timezone ordering needs Random mode', function (): void {
-    [$found] = notices(['timezone_ordering' => true, 'scheduling_mode' => 'hybrid']);
+    $found = notices(['timezone_ordering' => true, 'scheduling_mode' => 'hybrid']);
 
     expect($found)->toHaveCount(1)->and($found[0]->level)->toBe('info')->and($found[0]->message)->toContain('Random');
 });
 
 it('warns when AI ordering is chosen without a key', function (): void {
-    [$found] = notices(['reorder_queue' => true, 'ordering_method' => 'ai'], key: null);
+    $found = notices(['reorder_queue' => true, 'ordering_method' => 'ai'], key: null);
 
     expect($found)->toHaveCount(1)->and($found[0]->level)->toBe('warning')->and($found[0]->message)->toContain('key');
-    expect(notices(['reorder_queue' => true, 'ordering_method' => 'ai'], key: 'dummy-key-not-real')[0])->toBe([]);
+    expect(notices(['reorder_queue' => true, 'ordering_method' => 'ai'], key: 'dummy-key-not-real'))->toBe([]);
 });
 
 it('does not worry about a missing key when AI ordering is off', function (): void {
-    expect(notices(['reorder_queue' => false, 'ordering_method' => 'ai'])[0])->toBe([])
-        ->and(notices(['reorder_queue' => true, 'ordering_method' => 'php'])[0])->toBe([]);
-});
-
-it('tells how the last run went for a day after it, counting failures', function (): void {
-    [$found, $db] = notices();
-    $state = new StateStore($db);
-    $state->put('last_report', ['at' => STATUS_NOW - 3600, 'manual' => true, 'scheduled' => 7, 'queued' => 9, 'failed' => 2, 'windows' => ['2026-11-16', '2026-11-18'], 'errors' => ['Item x could not be scheduled: locked'], 'last_post_at' => null, 'ordered_by' => 'php']);
-
-    $checks = new StatusChecks(new ArraySettings(['plugin.schedulely' => ['posts_per_day' => 3, 'scheduling_mode' => 'sequential']]), new FixedSecret(null), $db, static fn (): int => STATUS_NOW, 'UTC');
-    $notes = array_values(array_filter(array_map(static fn ($c) => $c->notice(), $checks->statusChecks())));
-
-    expect($notes)->toHaveCount(2)
-        ->and($notes[0]->level)->toBe('info')
-        ->and($notes[0]->message)->toContain('7 of 9')->and($notes[0]->message)->toContain('2026-11-16')
-        ->and($notes[1]->level)->toBe('warning')->and($notes[1]->message)->toContain('2')->and($notes[1]->message)->toContain('locked');
-});
-
-it('stops mentioning a run after a day', function (): void {
-    [, $db] = notices();
-    $state = new StateStore($db);
-    $state->put('last_report', ['at' => STATUS_NOW - 2 * 86400, 'manual' => true, 'scheduled' => 7, 'queued' => 7, 'failed' => 0, 'windows' => [], 'errors' => [], 'last_post_at' => null, 'ordered_by' => '']);
-
-    $checks = new StatusChecks(new ArraySettings(['plugin.schedulely' => ['posts_per_day' => 3, 'scheduling_mode' => 'sequential']]), new FixedSecret(null), $db, static fn (): int => STATUS_NOW, 'UTC');
-
-    expect(array_values(array_filter(array_map(static fn ($c) => $c->notice(), $checks->statusChecks()))))->toBe([]);
+    expect(notices(['reorder_queue' => false, 'ordering_method' => 'ai']))->toBe([])
+        ->and(notices(['reorder_queue' => true, 'ordering_method' => 'php']))->toBe([]);
 });

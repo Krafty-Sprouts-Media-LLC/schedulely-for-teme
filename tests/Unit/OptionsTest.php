@@ -87,10 +87,10 @@ it('keeps numbers inside the range WordPress allowed', function (string $key, in
     ['ai_max_items', 9000, 1000, 'aiMaxItems'],
 ]);
 
-it('replaces a window time it cannot read with the default', function (): void {
+it('does not replace an invalid configured time with a different window', function (): void {
     $o = optionsFrom(['start_time' => 'dinner', 'end_time' => '25:99']);
 
-    expect($o->start->format12())->toBe('5:00 PM')->and($o->end->format12())->toBe('11:00 PM');
+    expect($o->start)->toBeNull()->and($o->end)->toBeNull();
 });
 
 it('turns the weekday checkboxes into numbers, and never allows none', function (): void {

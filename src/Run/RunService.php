@@ -29,7 +29,8 @@ use KraftySprouts\Schedulely\Ordering\UsTimezones;
 use KraftySprouts\Schedulely\Settings\Defaults;
 use KraftySprouts\Schedulely\Settings\Options;
 use KraftySprouts\Schedulely\Storage\ReorderLogStore;
-use KraftySprouts\Schedulely\Storage\StateStore;
+use KraftySprouts\Schedulely\Storage\RunHistory;
+use KraftySprouts\Schedulely\Support\Words;
 use KraftySprouts\Schedulely\Time\PublishingWindow;
 use KraftySprouts\Schedulely\Time\SiteCalendar;
 use Random\Randomizer;
@@ -37,6 +38,7 @@ use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Content\ItemRef;
 use Teme\Contracts\Http\OutboundHttp;
+use Teme\Contracts\Jobs\JobFailed;
 use Teme\Contracts\Settings\SecretReader;
 use Teme\Contracts\Settings\SettingsReader;
 
@@ -73,10 +75,14 @@ final readonly class RunService
      *
      * @since 0.1.0
      */
-    public function run(bool $manual, string $personId, ?callable $progress = null): RunOutcome
+    public function run(bool $manual, string $personId, ?callable $progress = null): RunReport
     {
         $options = Options::read($this->settings, $this->timezone);
         $now = ($this->clock)();
+
+        if ($options->start === null || $options->end === null) {
+            throw JobFailed::permanently(Words::say('Check the publishing window: enter both times, for example 5:00 PM or 17:00.'));
+        }
 
         $queue = new ContentQueue($this->reader);
         $items = [];
@@ -108,11 +114,9 @@ final readonly class RunService
 
         $report = $scheduler->run($ordered->items, $now, $progress, $options->batchSize, $groups);
 
-        if ($items !== []) {
-            $this->remember($report, $now, $manual, $ordered->method);
-        }
+        (new RunHistory($this->db))->record($report, $now, $manual, $ordered->method);
 
-        return new RunOutcome(true, '', $report);
+        return $report;
     }
 
     private function orderer(Options $options): QueueOrderer
@@ -146,21 +150,5 @@ final readonly class RunService
         }
 
         return $groups;
-    }
-
-    private function remember(RunReport $report, int $now, bool $manual, string $method): void
-    {
-        $state = new StateStore($this->db);
-        $state->put('last_report', [
-            'at' => $now,
-            'manual' => $manual,
-            'scheduled' => $report->scheduledCount,
-            'queued' => $report->queueTotal,
-            'failed' => $report->failedCount,
-            'windows' => $report->dates,
-            'last_post_at' => $report->lastPostAt,
-            'ordered_by' => $method,
-            'errors' => array_slice($report->errors, 0, 5),
-        ]);
     }
 }

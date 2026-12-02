@@ -25,6 +25,7 @@ use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Hooks\Hooks;
 use Teme\Contracts\Http\OutboundHttp;
 use Teme\Contracts\Jobs\PluginHasJobs;
+use Teme\Contracts\Notices\Notices;
 use Teme\Contracts\Plugins\Plugin;
 use Teme\Contracts\Settings\SecretReader;
 use Teme\Contracts\Settings\SettingsReader;
@@ -47,6 +48,7 @@ final class SchedulelyPlugin implements ChecksStatus, Plugin, PluginHasJobs
         private readonly ContentReader $reader,
         private readonly OutboundHttp $http,
         private readonly SiteInfo $site,
+        private readonly Notices $notices,
     ) {}
 
     /** @since 0.1.0 */
@@ -61,7 +63,7 @@ final class SchedulelyPlugin implements ChecksStatus, Plugin, PluginHasJobs
      */
     public function jobs(): array
     {
-        return ['run' => new RunJob($this->service())];
+        return ['run' => new RunJob($this->service(), $this->notices)];
     }
 
     /**
@@ -71,7 +73,7 @@ final class SchedulelyPlugin implements ChecksStatus, Plugin, PluginHasJobs
      */
     public function statusChecks(): array
     {
-        return (new StatusChecks($this->settings, $this->secrets, $this->db(), static fn (): int => time(), $this->site->timeZone()))->statusChecks();
+        return (new StatusChecks($this->settings, $this->secrets, static fn (): int => time(), $this->site->timeZone()))->statusChecks();
     }
 
     private function service(): RunService

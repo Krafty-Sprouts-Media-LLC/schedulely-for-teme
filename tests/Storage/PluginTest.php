@@ -12,19 +12,34 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Auth;
 use Teme\Testing\JobRun;
+use Teme\Testing\Person;
+use Teme\Testing\PluginUnderTest;
 use Teme\Testing\TemeTestCase;
 
 uses(TemeTestCase::class);
 
+function enableSchedulely(TemeTestCase $site, ?Person $admin = null): PluginUnderTest
+{
+    $plugin = $site->plugin(dirname(__DIR__, 2))->enable($admin);
+
+    // The kit enables the plugin and runs jobs in one app scope. Notices
+    // normally see a fresh registry on the next request or worker lifecycle.
+    app()->forgetScopedInstances();
+
+    return $plugin;
+}
+
 it('enables Schedulely and runs its scheduling job on Teme 1.9.1', function (): void {
     $admin = $this->person('administrator');
-    $plugin = $this->plugin(dirname(__DIR__, 2))->enable($admin);
+    $plugin = enableSchedulely($this, $admin);
 
-    expect($plugin->runJob('run')->state)->toBe(JobRun::FINISHED);
+    $job = $plugin->runJob('run');
+    expect($job->state)->toBe(JobRun::FINISHED)
+        ->and($job->message)->toBe('No items are waiting to be scheduled.');
 });
 
 it('accepts multiple content types from the site picker', function (): void {
-    $plugin = $this->plugin(dirname(__DIR__, 2))->enable();
+    $plugin = enableSchedulely($this);
 
     $plugin->changeSettings(['post_types' => ['post', 'page']]);
 
@@ -34,7 +49,7 @@ it('accepts multiple content types from the site picker', function (): void {
 it('schedules drafts created before Schedulely was enabled, up to the pool size', function (): void {
     $oldest = $this->draft('Already in the queue');
     $waiting = $this->draft('Still waiting');
-    $plugin = $this->plugin(dirname(__DIR__, 2))->enable();
+    $plugin = enableSchedulely($this);
     $plugin->changeSettings(['pool_size' => 1, 'scheduling_mode' => 'sequential']);
 
     expect($plugin->runJob('run')->state)->toBe(JobRun::FINISHED);
@@ -43,7 +58,8 @@ it('schedules drafts created before Schedulely was enabled, up to the pool size'
 });
 
 it('switches the native schedule on and follows the selected interval', function (): void {
-    $plugin = $this->plugin(dirname(__DIR__, 2))->enable();
+    $admin = $this->person('administrator');
+    $plugin = enableSchedulely($this, $admin);
     $moment = now()->toImmutable();
 
     expect($plugin->runSchedules($moment))->toBe(0);
@@ -52,11 +68,25 @@ it('switches the native schedule on and follows the selected interval', function
     expect($plugin->runSchedules($moment))->toBe(1)
         ->and($plugin->runSchedules($moment->addMinutes(59)))->toBe(0)
         ->and($plugin->runSchedules($moment->addHour()))->toBe(1);
+
+    $this->assertDatabaseHas('inbox_items', ['kind' => 'plugin-schedulely.run-finished', 'user_id' => $admin->id]);
+});
+
+it('fails permanently when the publishing time cannot be read', function (): void {
+    $plugin = enableSchedulely($this);
+    $plugin->changeSettings(['start_time' => 'dinner']);
+    $draft = $this->draft('Waiting for a valid time');
+
+    $job = $plugin->runJob('run', ['action' => 'run-now']);
+
+    expect($job->state)->toBe(JobRun::FAILED)
+        ->and($job->message)->toContain('publishing window');
+    $this->assertDatabaseHas('contents', ['id' => $draft->id, 'status' => 'draft']);
 });
 
 it('schedules a draft when a manager clicks the Run now action', function (): void {
     $admin = $this->person('administrator');
-    $this->plugin(dirname(__DIR__, 2))->enable($admin);
+    enableSchedulely($this, $admin);
     $draft = $this->draft('Scheduled by an action');
     Auth::loginUsingId($admin->id);
 

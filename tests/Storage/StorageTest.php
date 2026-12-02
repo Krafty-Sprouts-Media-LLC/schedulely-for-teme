@@ -15,30 +15,12 @@ declare(strict_types=1);
 use Illuminate\Database\ConnectionInterface;
 use KraftySprouts\Schedulely\Ordering\ReorderLogEntry;
 use KraftySprouts\Schedulely\Storage\ReorderLogStore;
-use KraftySprouts\Schedulely\Storage\StateStore;
 use KraftySprouts\Schedulely\Tests\Support\TestDatabase;
 
 function freshDatabase(): ConnectionInterface
 {
     return TestDatabase::fresh();
 }
-
-it('keeps small values by name', function (): void {
-    $state = new StateStore(freshDatabase());
-
-    expect($state->get('last_run'))->toBeNull()->and($state->get('last_run', 0))->toBe(0);
-
-    $state->put('last_run', 1_700_000_000);
-    $state->put('last_report', ['count' => 4, 'errors' => ['x']]);
-    $state->put('last_run', 1_700_000_100);
-
-    expect($state->get('last_run'))->toBe(1_700_000_100)
-        ->and($state->get('last_report'))->toBe(['count' => 4, 'errors' => ['x']]);
-
-    $state->forget('last_run');
-
-    expect($state->get('last_run'))->toBeNull();
-});
 
 it('logs ordering attempts newest first and keeps only the newest few', function (): void {
     $log = new ReorderLogStore(freshDatabase(), 3);

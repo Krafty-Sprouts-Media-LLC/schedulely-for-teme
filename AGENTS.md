@@ -4,9 +4,9 @@ Spreads queued drafts across future publishing windows. Items in the chosen stat
 
 ## Capabilities and hooks (`teme-plugin.json`)
 
-- Capabilities: `content.read`, `content.write`, `jobs`, `http` (hosts `api.deepseek.com`, `api.openai.com`, `openrouter.ai`, only when AI ordering is on).
+- Capabilities: `content.read`, `content.write`, `jobs`, `notices.send`, `http` (hosts `api.deepseek.com`, `api.openai.com`, `openrouter.ai`, only when AI ordering is on).
 - Jobs: `run` is queued by the Run now button and by the native schedule. The schedule is off by default.
-- Tables (`owns`): `schedulely_state`, `schedulely_reorder_log`, from `database/migrations`.
+- Tables (`owns`): `schedulely_runs`, `schedulely_reorder_log`, from `database/migrations`.
 - Settings: one group, `plugin.schedulely`, declared under `contributes.settings`; the key `ai_api_key` is a secret. Settings are read when a run starts, never in a constructor.
 - Runs act for the person Teme provides. Automatic runs use the administrator who enabled Schedulely; the site time zone comes from `SiteInfo`.
 

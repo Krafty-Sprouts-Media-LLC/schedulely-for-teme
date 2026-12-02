@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace KraftySprouts\Schedulely\Engine;
 
+use KraftySprouts\Schedulely\Support\Words;
+
 /**
  * The result of one run: counts, the items scheduled, the windows touched, and errors.
  *
@@ -41,4 +43,27 @@ final readonly class RunReport
         public ?int $lastPostAt = null,
         public ?array $timezoneDistribution = null,
     ) {}
+
+    /**
+     * Returns the short closing message shown for a run.
+     *
+     * @since next
+     */
+    public function summary(): string
+    {
+        if ($this->queueTotal === 0) {
+            return $this->message;
+        }
+
+        $summary = Words::say('Scheduled :scheduled of :queued items; :failed could not be scheduled.', [
+            'scheduled' => $this->scheduledCount,
+            'queued' => $this->queueTotal,
+            'failed' => $this->failedCount,
+        ]);
+
+        return $this->dates === [] ? $summary : $summary.' '.Words::say('Windows: :first to :last.', [
+            'first' => $this->dates[0],
+            'last' => $this->dates[array_key_last($this->dates)],
+        ]);
+    }
 }
