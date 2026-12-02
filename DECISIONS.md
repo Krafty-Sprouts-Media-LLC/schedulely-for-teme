@@ -26,9 +26,9 @@ Made without asking, each with why. Newest at the end.
 
 **D13. AI ordering sends only what WordPress sent** (ID and slug-like text per line, no content), through `OutboundHttp`. The provider API key is a `secret` setting and is never logged or stored in the reorder log. No real key appears in any file or test; tests use a fake `OutboundHttp`.
 
-**D14. The "Run now" trigger is a toggle** (`run_now`), run when its saved value is on (FINDINGS W4). The plugin cannot reset its own setting, so the person turns it off and on to run again; documented in the setting's description.
+**D14. Run now uses Teme?s settings action.** The action and native schedule queue the same job; only the action may reorder the queue.
 
-**D15. Auto-schedule runs hourly and gates in the handler** (W10). The WordPress twice-daily rhythm is the default interval (12 hours); the person can pick 1, 6, 12 or 24. A tick that comes up to five minutes early still counts as due, so a 12 hour interval does not drift to 13.
+**D15. Automatic runs use Teme?s schedule switch and interval.** Teme 1.9 offers hour, day, or week here. Daily is the default.
 
 **D16. The queue tracks every content type and both waiting statuses**, not only the ones currently chosen, so changing "Content types to schedule" or "Status to schedule from" later finds items that were already seen. Only an item's current status and type decide whether a run takes it.
 

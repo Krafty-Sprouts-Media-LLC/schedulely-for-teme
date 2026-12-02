@@ -151,7 +151,6 @@ final readonly class RunService
     private function remember(RunReport $report, int $now, bool $manual, string $method): void
     {
         $state = new StateStore($this->db);
-        $state->put('last_run', $now);
         $state->put('last_report', [
             'at' => $now,
             'manual' => $manual,

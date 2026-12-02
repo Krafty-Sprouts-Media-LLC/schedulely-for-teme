@@ -50,7 +50,6 @@ final class Defaults
         'ai_model' => 'deepseek-v4-flash',
         'ai_max_items' => 150,
         'auto_schedule' => false,
-        'auto_interval' => '12',
-        'run_now' => false,
+        'auto_interval' => 'day',
     ];
 }

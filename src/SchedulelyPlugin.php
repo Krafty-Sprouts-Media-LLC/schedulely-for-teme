@@ -16,10 +16,7 @@ namespace KraftySprouts\Schedulely;
 
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
-use KraftySprouts\Schedulely\Run\AutoRunJob;
-use KraftySprouts\Schedulely\Run\AutoRunner;
 use KraftySprouts\Schedulely\Run\RunJob;
-use KraftySprouts\Schedulely\Run\RunNowTrigger;
 use KraftySprouts\Schedulely\Run\RunService;
 use KraftySprouts\Schedulely\Status\StatusChecks;
 use Random\Randomizer;
@@ -27,7 +24,6 @@ use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Hooks\Hooks;
 use Teme\Contracts\Http\OutboundHttp;
-use Teme\Contracts\Jobs\Jobs;
 use Teme\Contracts\Jobs\PluginHasJobs;
 use Teme\Contracts\Plugins\Plugin;
 use Teme\Contracts\Settings\SecretReader;
@@ -50,35 +46,22 @@ final class SchedulelyPlugin implements ChecksStatus, Plugin, PluginHasJobs
         private readonly ContentWriter $writer,
         private readonly ContentReader $reader,
         private readonly OutboundHttp $http,
-        private readonly Jobs $jobs,
         private readonly SiteInfo $site,
     ) {}
 
-    /**
-     * Subscribes to settings changes. Nothing slow happens here.
-     *
-     * @since 0.1.0
-     */
-    public function register(Hooks $hooks): void
-    {
-        (new RunNowTrigger($this->settings, $this->jobs))->register($hooks);
-    }
+    /** @since 0.1.0 */
+    public function register(Hooks $hooks): void {}
 
     /**
-     * The handlers for the two jobs the manifest declares.
+     * The handler used by both the Run now action and the schedule.
      *
-     * @return array{run: RunJob, 'auto-run': AutoRunJob}
+     * @return array{run: RunJob}
      *
      * @since 0.1.0
      */
     public function jobs(): array
     {
-        $service = $this->service();
-
-        return [
-            'run' => new RunJob($service),
-            'auto-run' => new AutoRunJob(new AutoRunner($this->settings, $this->db(), static fn (): int => time(), $service)),
-        ];
+        return ['run' => new RunJob($this->service())];
     }
 
     /**

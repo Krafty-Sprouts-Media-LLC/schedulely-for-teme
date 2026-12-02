@@ -46,9 +46,6 @@ it('falls back to WordPress Schedulely\'s defaults when nothing is saved', funct
         ->and($o->aiProvider)->toBe(AiProvider::Deepseek)
         ->and($o->aiModel)->toBe('deepseek-v4-flash')
         ->and($o->aiMaxItems)->toBe(150)
-        ->and($o->autoSchedule)->toBeFalse()
-        ->and($o->autoIntervalHours)->toBe(12)
-        ->and($o->runNow)->toBeFalse()
         ->and($o->timezone)->toBe('UTC');
 });
 
@@ -56,8 +53,8 @@ it('reads saved values', function (): void {
     $o = optionsFrom([
         'post_status' => 'review', 'posts_per_day' => 12, 'start_time' => '9:00 AM', 'end_time' => '6:30 PM',
         'scheduling_mode' => 'hybrid', 'ordering_method' => 'ai', 'php_spread' => 'round_robin',
-        'reorder_queue' => true, 'shuffle_queue' => false, 'ai_provider' => 'openai', 'auto_schedule' => true,
-        'auto_interval' => '6', 'run_now' => true, 'min_interval' => 25, 'safety_buffer' => 10,
+        'reorder_queue' => true, 'shuffle_queue' => false, 'ai_provider' => 'openai',
+        'min_interval' => 25, 'safety_buffer' => 10,
     ], 'America/Chicago');
 
     expect($o->status)->toBe('review')
@@ -70,9 +67,6 @@ it('reads saved values', function (): void {
         ->and($o->reorder)->toBeTrue()
         ->and($o->shuffle)->toBeFalse()
         ->and($o->aiProvider)->toBe(AiProvider::OpenAi)
-        ->and($o->autoSchedule)->toBeTrue()
-        ->and($o->autoIntervalHours)->toBe(6)
-        ->and($o->runNow)->toBeTrue()
         ->and($o->minInterval)->toBe(25)
         ->and($o->safetyBufferSeconds)->toBe(600)
         ->and($o->timezone)->toBe('America/Chicago');
@@ -115,12 +109,6 @@ it('reads the timezone from the site settings, UTC when unset or unknown', funct
     expect(optionsFrom([], 'Europe/Paris')->timezone)->toBe('Europe/Paris')
         ->and(optionsFrom([], 'Nope/Nowhere')->timezone)->toBe('UTC')
         ->and(optionsFrom([], null)->timezone)->toBe('UTC');
-});
-
-it('chooses a safe interval for automatic runs', function (): void {
-    expect(optionsFrom(['auto_interval' => '1'])->autoIntervalHours)->toBe(1)
-        ->and(optionsFrom(['auto_interval' => '24'])->autoIntervalHours)->toBe(24)
-        ->and(optionsFrom(['auto_interval' => '7'])->autoIntervalHours)->toBe(12);
 });
 
 it('declares in the manifest the same defaults the code falls back to', function (): void {

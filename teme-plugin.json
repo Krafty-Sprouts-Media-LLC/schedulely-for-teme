@@ -14,18 +14,24 @@
     "license": "GPL-2.0-or-later",
     "capabilities": ["content.read", "content.write", "jobs", "http"],
     "hosts": ["api.deepseek.com", "api.openai.com", "openrouter.ai"],
-    "hooks": ["SettingsChanged"],
     "jobs": [
-        { "key": "run", "label": "Schedule the queued items", "long": true, "tries": 2, "backoff": [60] },
-        { "key": "auto-run", "label": "Schedule the queued items automatically", "long": true, "tries": 1 }
+        { "key": "run", "label": "Schedule the queued items", "long": true, "tries": 2, "backoff": [60] }
     ],
     "schedules": [
-        { "job": "auto-run", "every": "hour" }
+        { "job": "run", "every": "day", "enabledBy": "auto_schedule", "everyFrom": "auto_interval" }
     ],
     "owns": {
         "tables": ["schedulely_state", "schedulely_reorder_log"]
     },
     "contributes": {
+        "actions": [
+            {
+                "id": "run-now",
+                "label": "Schedule the queue now",
+                "description": "Assign publish times to the waiting items.",
+                "job": "run"
+            }
+        ],
         "admin": [
             {
                 "surface": "tools",
@@ -223,15 +229,8 @@
                 "type": "select",
                 "label": "Automatic run interval",
                 "description": "How often an automatic run happens.",
-                "default": "12",
-                "options": { "1": "Every hour", "6": "Every 6 hours", "12": "Every 12 hours", "24": "Every day" }
-            },
-            {
-                "key": "run_now",
-                "type": "boolean",
-                "label": "Run now",
-                "description": "Turn this on and save to start a run at once. To run again, turn it off, save, then on and save.",
-                "default": false
+                "default": "day",
+                "options": { "hour": "Every hour", "day": "Every day", "week": "Every week" }
             }
         ]
     }

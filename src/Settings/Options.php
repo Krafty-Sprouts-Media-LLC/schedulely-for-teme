@@ -56,9 +56,6 @@ final readonly class Options
         public AiProvider $aiProvider,
         public string $aiModel,
         public int $aiMaxItems,
-        public bool $autoSchedule,
-        public int $autoIntervalHours,
-        public bool $runNow,
         public string $timezone,
     ) {}
 
@@ -72,7 +69,6 @@ final readonly class Options
         $get = static fn (string $key): mixed => $settings->get(Defaults::GROUP, $key) ?? Defaults::ALL[$key] ?? null;
 
         $status = (string) $get('post_status');
-        $interval = (int) $get('auto_interval');
 
         return new self(
             status: in_array($status, ['draft', 'review'], true) ? $status : 'draft',
@@ -96,9 +92,6 @@ final readonly class Options
             aiProvider: AiProvider::fromStored($get('ai_provider')),
             aiModel: self::model((string) $get('ai_model')),
             aiMaxItems: self::clamp($get('ai_max_items'), 1, 1000),
-            autoSchedule: (bool) $get('auto_schedule'),
-            autoIntervalHours: in_array($interval, [1, 6, 12, 24], true) ? $interval : 12,
-            runNow: (bool) $get('run_now'),
             timezone: self::timezone($timezone),
         );
     }

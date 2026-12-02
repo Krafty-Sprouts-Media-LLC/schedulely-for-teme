@@ -67,12 +67,6 @@ it('warns when the window cannot hold the daily quota, and says what would fix i
         ->and($found[0]->message)->toContain('about 5')->and($found[0]->message)->toContain('8');
 });
 
-it('does not ask for an acting account when automation is on', function (): void {
-    [$found] = notices(['auto_schedule' => true]);
-
-    expect($found)->toBe([]);
-});
-
 it('says timezone ordering needs Random mode', function (): void {
     [$found] = notices(['timezone_ordering' => true, 'scheduling_mode' => 'hybrid']);
 
@@ -94,7 +88,6 @@ it('does not worry about a missing key when AI ordering is off', function (): vo
 it('tells how the last run went for a day after it, counting failures', function (): void {
     [$found, $db] = notices();
     $state = new StateStore($db);
-    $state->put('last_run', STATUS_NOW - 3600);
     $state->put('last_report', ['at' => STATUS_NOW - 3600, 'manual' => true, 'scheduled' => 7, 'queued' => 9, 'failed' => 2, 'windows' => ['2026-11-16', '2026-11-18'], 'errors' => ['Item x could not be scheduled: locked'], 'last_post_at' => null, 'ordered_by' => 'php']);
 
     $checks = new StatusChecks(new ArraySettings(['plugin.schedulely' => ['posts_per_day' => 3, 'scheduling_mode' => 'sequential']]), new FixedSecret(null), $db, static fn (): int => STATUS_NOW, 'UTC');
@@ -109,7 +102,6 @@ it('tells how the last run went for a day after it, counting failures', function
 it('stops mentioning a run after a day', function (): void {
     [, $db] = notices();
     $state = new StateStore($db);
-    $state->put('last_run', STATUS_NOW - 2 * 86400);
     $state->put('last_report', ['at' => STATUS_NOW - 2 * 86400, 'manual' => true, 'scheduled' => 7, 'queued' => 7, 'failed' => 0, 'windows' => [], 'errors' => [], 'last_post_at' => null, 'ordered_by' => '']);
 
     $checks = new StatusChecks(new ArraySettings(['plugin.schedulely' => ['posts_per_day' => 3, 'scheduling_mode' => 'sequential']]), new FixedSecret(null), $db, static fn (): int => STATUS_NOW, 'UTC');

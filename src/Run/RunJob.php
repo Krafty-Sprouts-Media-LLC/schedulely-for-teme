@@ -2,7 +2,7 @@
 /**
  * Filename: RunJob.php
  * Author: Krafty Sprouts Media, LLC
- * Description: The "run" job: one manual scheduling run, with progress on the Jobs screen.
+ * Description: The "run" job: a manual or scheduled run, with progress on the Jobs screen.
  *
  * @package KraftySprouts\Schedulely
  *
@@ -34,7 +34,7 @@ final readonly class RunJob implements JobHandler
     public function handle(JobContext $context): void
     {
         $outcome = $this->service->run(
-            manual: true,
+            manual: ($context->payload()['action'] ?? null) === 'run-now',
             personId: $context->personId(),
             progress: static function (int $done, int $total) use ($context): void {
                 $context->progress($done, $total, Words::say('Scheduled :done of :total items.', ['done' => $done, 'total' => $total]));
