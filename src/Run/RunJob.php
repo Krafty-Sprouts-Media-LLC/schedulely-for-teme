@@ -33,11 +33,9 @@ final readonly class RunJob implements JobHandler
      */
     public function handle(JobContext $context): void
     {
-        $actor = (string) ($context->payload()['actor'] ?? '');
-
         $outcome = $this->service->run(
             manual: true,
-            actor: $actor === '' ? null : $actor,
+            personId: $context->personId(),
             progress: static function (int $done, int $total) use ($context): void {
                 $context->progress($done, $total, Words::say('Scheduled :done of :total items.', ['done' => $done, 'total' => $total]));
             },

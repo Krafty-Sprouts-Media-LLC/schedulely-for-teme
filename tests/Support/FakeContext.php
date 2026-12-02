@@ -30,7 +30,7 @@ final class FakeContext implements JobContext
      * @param  array<string, mixed>  $payload
      * @param  int|null  $stopAfter  throw JobStopped on the call after this many progress reports
      */
-    public function __construct(private array $payload = [], private ?int $stopAfter = null) {}
+    public function __construct(private array $payload = [], private ?int $stopAfter = null, private string $person = 'test-person') {}
 
     public function payload(): array
     {
@@ -52,7 +52,7 @@ final class FakeContext implements JobContext
 
     public function personId(): string
     {
-        return (string) ($this->payload['actor'] ?? 'test-person');
+        return $this->person;
     }
 
     public function progress(int $done, int $total, string $message = ''): void

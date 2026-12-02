@@ -52,6 +52,7 @@ final readonly class StatusChecks implements ChecksStatus
         private SecretReader $secrets,
         private ConnectionInterface $db,
         private Closure $clock,
+        private string $timezone,
     ) {}
 
     /**
@@ -63,7 +64,6 @@ final readonly class StatusChecks implements ChecksStatus
     {
         return [
             new NoticeCheck($this->capacity(...)),
-            new NoticeCheck($this->account(...)),
             new NoticeCheck($this->timezoneMode(...)),
             new NoticeCheck($this->aiKey(...)),
             new NoticeCheck($this->emptyQueue(...)),
@@ -75,7 +75,7 @@ final readonly class StatusChecks implements ChecksStatus
 
     private function capacity(): ?StatusNotice
     {
-        $options = Options::read($this->settings);
+        $options = Options::read($this->settings, $this->timezone);
         $calendar = SiteCalendar::fromName($options->timezone);
         $report = (new Capacity($calendar, $options->mode))->calculate(
             $options->start, $options->end, $options->minInterval, $options->quota, $calendar->today(($this->clock)()),
@@ -92,20 +92,9 @@ final readonly class StatusChecks implements ChecksStatus
         ]), true);
     }
 
-    private function account(): ?StatusNotice
-    {
-        $options = Options::read($this->settings);
-
-        if ($options->autoSchedule && $options->actingAccount === '' && $options->authorPool() === []) {
-            return new StatusNotice('error', Words::say('Schedulely: automatic scheduling is on, but no account is set to schedule as. Set "Account to act as" in its settings.'), true);
-        }
-
-        return null;
-    }
-
     private function timezoneMode(): ?StatusNotice
     {
-        $options = Options::read($this->settings);
+        $options = Options::read($this->settings, $this->timezone);
 
         if ($options->timezoneOrdering && $options->mode !== SchedulingMode::Random) {
             return new StatusNotice('info', Words::say('Schedulely: US timezone-aware ordering only works in Random mode.'), true);
@@ -116,7 +105,7 @@ final readonly class StatusChecks implements ChecksStatus
 
     private function aiKey(): ?StatusNotice
     {
-        $options = Options::read($this->settings);
+        $options = Options::read($this->settings, $this->timezone);
 
         if (! $options->reorder || $options->method !== OrderingMethod::Ai) {
             return null;
@@ -133,7 +122,7 @@ final readonly class StatusChecks implements ChecksStatus
 
     private function emptyQueue(): ?StatusNotice
     {
-        $options = Options::read($this->settings);
+        $options = Options::read($this->settings, $this->timezone);
 
         if ((new StateStore($this->db))->get('last_run') !== null) {
             return null;
@@ -148,7 +137,7 @@ final readonly class StatusChecks implements ChecksStatus
 
     private function pool(): ?StatusNotice
     {
-        $options = Options::read($this->settings);
+        $options = Options::read($this->settings, $this->timezone);
         $eligible = (new QueueStore($this->db))->count($options->types, [$options->status]);
 
         if ($eligible <= $options->poolSize) {

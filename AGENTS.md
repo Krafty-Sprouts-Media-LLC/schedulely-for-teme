@@ -9,6 +9,7 @@ Spreads queued drafts across future publishing windows. Items in the chosen stat
 - Jobs: `run` (a person's run, with progress) and `auto-run` (queued hourly by the schedule; gates itself on the "Schedule automatically" setting and its interval).
 - Tables (`owns`): `schedulely_queue`, `schedulely_slots`, `schedulely_state`, `schedulely_reorder_log`, from `database/migrations`.
 - Settings: one group, `plugin.schedulely`, declared under `contributes.settings`; the key `ai_api_key` is a secret. Settings are read when a run starts, never in a constructor.
+- Runs act for the person Teme provides. Automatic runs use the administrator who enabled Schedulely; the site time zone comes from `SiteInfo`.
 
 ## Layout
 

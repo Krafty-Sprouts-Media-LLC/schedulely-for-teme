@@ -22,13 +22,7 @@ use KraftySprouts\Schedulely\Tests\Support\ArraySettings;
 
 function optionsFrom(array $plugin = [], ?string $timezone = null): Options
 {
-    $values = ['plugin.schedulely' => $plugin];
-
-    if ($timezone !== null) {
-        $values['general'] = ['timezone' => $timezone];
-    }
-
-    return Options::read(new ArraySettings($values));
+    return Options::read(new ArraySettings(['plugin.schedulely' => $plugin]), $timezone ?? 'UTC');
 }
 
 it('falls back to WordPress Schedulely\'s defaults when nothing is saved', function (): void {
@@ -52,7 +46,6 @@ it('falls back to WordPress Schedulely\'s defaults when nothing is saved', funct
         ->and($o->aiProvider)->toBe(AiProvider::Deepseek)
         ->and($o->aiModel)->toBe('deepseek-v4-flash')
         ->and($o->aiMaxItems)->toBe(150)
-        ->and($o->randomizeAuthors)->toBeFalse()
         ->and($o->autoSchedule)->toBeFalse()
         ->and($o->autoIntervalHours)->toBe(12)
         ->and($o->runNow)->toBeFalse()
@@ -113,26 +106,9 @@ it('turns the weekday checkboxes into numbers, and never allows none', function 
         ->and(optionsFrom(['active_days' => ['1', '1', '2']])->activeDays)->toBe([1, 2]);
 });
 
-it('reads content types from a comma separated list', function (): void {
-    expect(optionsFrom(['post_types' => 'post, page ,  '])->types)->toBe(['post', 'page'])
-        ->and(optionsFrom(['post_types' => ' '])->types)->toBe(['post'])
-        ->and(optionsFrom(['post_types' => 'Post,POST,news-item'])->types)->toBe(['post', 'news-item']);
-});
-
-it('reads account lists and removes the excluded ones from the author pool', function (): void {
-    $o = optionsFrom([
-        'randomize_authors' => true,
-        'author_accounts' => "01JA, 01JB\n01JC 01JD",
-        'excluded_accounts' => '01JB,01JD',
-        'acting_account' => ' 01JX ',
-    ]);
-
-    expect($o->authorPool())->toBe(['01JA', '01JC'])
-        ->and($o->actingAccount)->toBe('01JX');
-});
-
-it('has no author pool unless random authors are on', function (): void {
-    expect(optionsFrom(['randomize_authors' => false, 'author_accounts' => '01JA'])->authorPool())->toBe([]);
+it('reads the selected type keys, including no selection', function (): void {
+    expect(optionsFrom(['post_types' => ['post', 'page', 'post']])->types)->toBe(['post', 'page'])
+        ->and(optionsFrom(['post_types' => []])->types)->toBe([]);
 });
 
 it('reads the timezone from the site settings, UTC when unset or unknown', function (): void {

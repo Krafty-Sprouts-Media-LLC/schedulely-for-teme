@@ -33,7 +33,6 @@ use KraftySprouts\Schedulely\Storage\QueueStore;
 use KraftySprouts\Schedulely\Storage\ReorderLogStore;
 use KraftySprouts\Schedulely\Storage\SlotStore;
 use KraftySprouts\Schedulely\Storage\StateStore;
-use KraftySprouts\Schedulely\Support\Words;
 use KraftySprouts\Schedulely\Time\PublishingWindow;
 use KraftySprouts\Schedulely\Time\SiteCalendar;
 use Random\Randomizer;
@@ -64,26 +63,20 @@ final readonly class RunService
         private ConnectionInterface $db,
         private Closure $clock,
         private Randomizer $random,
+        private string $timezone,
     ) {}
 
     /**
      * @param  bool  $manual  true when a person started it; only a manual run may reorder the queue
-     * @param  string|null  $actor  the account that started a manual run
+     * @param  string  $personId  the account Teme runs the job for
      * @param  (callable(int, int): void)|null  $progress  items done and total
      *
      * @since 0.1.0
      */
-    public function run(bool $manual, ?string $actor = null, ?callable $progress = null): RunOutcome
+    public function run(bool $manual, string $personId, ?callable $progress = null): RunOutcome
     {
-        $options = Options::read($this->settings);
+        $options = Options::read($this->settings, $this->timezone);
         $now = ($this->clock)();
-
-        $fallback = $manual && $actor !== null && $actor !== '' ? $actor : $options->actingAccount;
-        $pool = $options->authorPool();
-
-        if ($fallback === '' && $pool === []) {
-            return RunOutcome::skipped(Words::say('No account is set to schedule as. Set "Account to act as" in the Schedulely settings.'));
-        }
 
         $queue = new QueueStore($this->db);
         $slots = new SlotStore($this->db, $options->types);
@@ -99,7 +92,7 @@ final readonly class RunService
             $window, $calendar, $planner,
             new RunSettings($options->quota, $options->mode, $options->activeDays, $options->safetyBufferSeconds),
             $slots, new WriterItemScheduler($this->writer, $queue, $slots),
-            new ActingPeople($fallback, $pool, $this->random),
+            new ActingPeople($personId, [], $this->random),
         );
 
         $ordered = $this->orderer($options)->order($items, $manual);

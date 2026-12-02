@@ -65,10 +65,10 @@ final readonly class Harness
         $clock = new TestClock(self::start());
         $reader = new ArraySettings(['plugin.schedulely' => $settings + [
             'posts_per_day' => 2, 'scheduling_mode' => 'sequential', 'start_time' => '9:00 AM', 'end_time' => '5:00 PM',
-            'acting_account' => 'acting-1', 'shuffle_queue' => false,
-        ], 'general' => ['timezone' => 'UTC']]);
+            'shuffle_queue' => false,
+        ]]);
 
-        $service = new RunService($reader, new FixedSecret($key), $writer, $http, $db, $clock->now(...), new Randomizer(new Mt19937(8)));
+        $service = new RunService($reader, new FixedSecret($key), $writer, $http, $db, $clock->now(...), new Randomizer(new Mt19937(8)), 'UTC');
 
         return new self($service, $writer, $db, $http, $reader, $clock);
     }

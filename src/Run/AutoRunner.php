@@ -50,7 +50,7 @@ final readonly class AutoRunner
      *
      * @since 0.1.0
      */
-    public function tick(): RunOutcome
+    public function tick(string $personId): RunOutcome
     {
         $options = Options::read($this->settings);
 
@@ -65,6 +65,6 @@ final readonly class AutoRunner
             return RunOutcome::skipped(Words::say('The automatic run is not due yet.'), quiet: true);
         }
 
-        return $this->service->run(manual: false);
+        return $this->service->run(manual: false, personId: $personId);
     }
 }

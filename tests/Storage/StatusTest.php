@@ -40,8 +40,8 @@ function notices(array $settings = [], ?string $key = null, bool $prepare = true
         (new StateStore($db))->put('last_run', STATUS_NOW - 10 * 86400);
     }
 
-    $good = ['posts_per_day' => 3, 'scheduling_mode' => 'sequential', 'start_time' => '9:00 AM', 'end_time' => '5:00 PM', 'acting_account' => 'acct'];
-    $checks = new StatusChecks(new ArraySettings(['plugin.schedulely' => $settings + $good, 'general' => ['timezone' => 'UTC']]), new FixedSecret($key), $db, static fn (): int => STATUS_NOW);
+    $good = ['posts_per_day' => 3, 'scheduling_mode' => 'sequential', 'start_time' => '9:00 AM', 'end_time' => '5:00 PM'];
+    $checks = new StatusChecks(new ArraySettings(['plugin.schedulely' => $settings + $good]), new FixedSecret($key), $db, static fn (): int => STATUS_NOW, 'UTC');
 
     $found = [];
     foreach ($checks->statusChecks() as $check) {
@@ -75,14 +75,8 @@ it('warns when the window cannot hold the daily quota, and says what would fix i
         ->and($found[0]->message)->toContain('about 5')->and($found[0]->message)->toContain('8');
 });
 
-it('errors when automatic scheduling is on with no account to act as', function (): void {
-    [$found] = notices(['auto_schedule' => true, 'acting_account' => '']);
-
-    expect($found)->toHaveCount(1)->and($found[0]->level)->toBe('error')->and($found[0]->opensSettings)->toBeTrue()->and($found[0]->message)->toContain('account');
-});
-
-it('does not ask for an account when a rotation is set', function (): void {
-    [$found] = notices(['auto_schedule' => true, 'acting_account' => '', 'randomize_authors' => true, 'author_accounts' => 'u1,u2']);
+it('does not ask for an acting account when automation is on', function (): void {
+    [$found] = notices(['auto_schedule' => true]);
 
     expect($found)->toBe([]);
 });
@@ -117,7 +111,7 @@ it('tells how the last run went for a day after it, counting failures', function
     $state->put('last_run', STATUS_NOW - 3600);
     $state->put('last_report', ['at' => STATUS_NOW - 3600, 'manual' => true, 'scheduled' => 7, 'queued' => 9, 'failed' => 2, 'windows' => ['2026-11-16', '2026-11-18'], 'errors' => ['Item x could not be scheduled: locked'], 'last_post_at' => null, 'ordered_by' => 'php']);
 
-    $checks = new StatusChecks(new ArraySettings(['plugin.schedulely' => ['posts_per_day' => 3, 'scheduling_mode' => 'sequential', 'acting_account' => 'a'], 'general' => ['timezone' => 'UTC']]), new FixedSecret(null), $db, static fn (): int => STATUS_NOW);
+    $checks = new StatusChecks(new ArraySettings(['plugin.schedulely' => ['posts_per_day' => 3, 'scheduling_mode' => 'sequential']]), new FixedSecret(null), $db, static fn (): int => STATUS_NOW, 'UTC');
     $notes = array_values(array_filter(array_map(static fn ($c) => $c->notice(), $checks->statusChecks())));
 
     expect($notes)->toHaveCount(2)
@@ -132,7 +126,7 @@ it('stops mentioning a run after a day', function (): void {
     $state->put('last_run', STATUS_NOW - 2 * 86400);
     $state->put('last_report', ['at' => STATUS_NOW - 2 * 86400, 'manual' => true, 'scheduled' => 7, 'queued' => 7, 'failed' => 0, 'windows' => [], 'errors' => [], 'last_post_at' => null, 'ordered_by' => '']);
 
-    $checks = new StatusChecks(new ArraySettings(['plugin.schedulely' => ['posts_per_day' => 3, 'scheduling_mode' => 'sequential', 'acting_account' => 'a'], 'general' => ['timezone' => 'UTC']]), new FixedSecret(null), $db, static fn (): int => STATUS_NOW);
+    $checks = new StatusChecks(new ArraySettings(['plugin.schedulely' => ['posts_per_day' => 3, 'scheduling_mode' => 'sequential']]), new FixedSecret(null), $db, static fn (): int => STATUS_NOW, 'UTC');
 
     expect(array_values(array_filter(array_map(static fn ($c) => $c->notice(), $checks->statusChecks()))))->toBe([]);
 });
@@ -145,7 +139,7 @@ it('mentions items the pool size is holding back', function (): void {
     }
     (new StateStore($db))->put('last_run', STATUS_NOW - 10 * 86400);
 
-    $checks = new StatusChecks(new ArraySettings(['plugin.schedulely' => ['pool_size' => 2, 'posts_per_day' => 3, 'scheduling_mode' => 'sequential', 'acting_account' => 'a'], 'general' => ['timezone' => 'UTC']]), new FixedSecret(null), $db, static fn (): int => STATUS_NOW);
+    $checks = new StatusChecks(new ArraySettings(['plugin.schedulely' => ['pool_size' => 2, 'posts_per_day' => 3, 'scheduling_mode' => 'sequential']]), new FixedSecret(null), $db, static fn (): int => STATUS_NOW, 'UTC');
     $notes = array_values(array_filter(array_map(static fn ($c) => $c->notice(), $checks->statusChecks())));
 
     expect($notes)->toHaveCount(1)->and($notes[0]->message)->toContain('5')->and($notes[0]->message)->toContain('2');

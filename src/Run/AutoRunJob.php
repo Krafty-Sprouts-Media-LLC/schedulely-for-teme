@@ -33,7 +33,7 @@ final readonly class AutoRunJob implements JobHandler
      */
     public function handle(JobContext $context): void
     {
-        $outcome = $this->runner->tick();
+        $outcome = $this->runner->tick($context->personId());
 
         if (! $outcome->ran && ! $outcome->quiet) {
             $context->progress(0, 0, $outcome->reason);

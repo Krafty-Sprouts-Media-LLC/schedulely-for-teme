@@ -56,12 +56,11 @@
             },
             {
                 "key": "post_types",
-                "type": "text",
+                "type": "type",
+                "multiple": true,
                 "label": "Content types to schedule",
-                "description": "Content type keys, separated by commas, such as post or post, page. Only items of these types join the queue.",
-                "default": "post",
-                "maxLength": 200,
-                "example": "post, page"
+                "description": "Only items of the selected types are scheduled.",
+                "default": ["post"]
             },
             {
                 "key": "posts_per_day",
@@ -220,37 +219,6 @@
                 "default": 150,
                 "min": 1,
                 "max": 1000
-            },
-            {
-                "key": "randomize_authors",
-                "type": "boolean",
-                "label": "Rotate the acting person",
-                "description": "Each write is made for a random one of the accounts below. Teme does not say whether that changes an item's author.",
-                "default": false
-            },
-            {
-                "key": "author_accounts",
-                "type": "textarea",
-                "label": "Accounts to rotate",
-                "description": "Account IDs, separated by commas or lines.",
-                "default": "",
-                "maxLength": 2000
-            },
-            {
-                "key": "excluded_accounts",
-                "type": "textarea",
-                "label": "Accounts never used",
-                "description": "Account IDs left out of the rotation.",
-                "default": "",
-                "maxLength": 2000
-            },
-            {
-                "key": "acting_account",
-                "type": "text",
-                "label": "Account to act as",
-                "description": "The account ID Schedulely schedules for on the automatic schedule, and the fallback when no rotation is set. Required for automatic runs.",
-                "default": "",
-                "maxLength": 64
             },
             {
                 "key": "auto_schedule",

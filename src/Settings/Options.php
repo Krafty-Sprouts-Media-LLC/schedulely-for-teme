@@ -33,8 +33,6 @@ final readonly class Options
     /**
      * @param  list<string>  $types
      * @param  list<int>  $activeDays
-     * @param  list<string>  $authorAccounts
-     * @param  list<string>  $excludedAccounts
      *
      * @since 0.1.0
      */
@@ -58,10 +56,6 @@ final readonly class Options
         public AiProvider $aiProvider,
         public string $aiModel,
         public int $aiMaxItems,
-        public bool $randomizeAuthors,
-        public array $authorAccounts,
-        public array $excludedAccounts,
-        public string $actingAccount,
         public bool $autoSchedule,
         public int $autoIntervalHours,
         public bool $runNow,
@@ -69,11 +63,11 @@ final readonly class Options
     ) {}
 
     /**
-     * Reads the plugin's group, and the site's timezone from the `general` group.
+     * Reads the plugin's settings and uses the site's supplied timezone.
      *
      * @since 0.1.0
      */
-    public static function read(SettingsReader $settings): self
+    public static function read(SettingsReader $settings, string $timezone = 'UTC'): self
     {
         $get = static fn (string $key): mixed => $settings->get(Defaults::GROUP, $key) ?? Defaults::ALL[$key] ?? null;
 
@@ -82,7 +76,9 @@ final readonly class Options
 
         return new self(
             status: in_array($status, ['draft', 'review'], true) ? $status : 'draft',
-            types: self::words((string) $get('post_types'), ['post'], lower: true),
+            types: $settings->get(Defaults::GROUP, 'post_types') === null
+                ? Defaults::ALL['post_types']
+                : array_values(array_unique($settings->stringList(Defaults::GROUP, 'post_types'))),
             quota: self::clamp($get('posts_per_day'), 1, 100),
             poolSize: self::clamp($get('pool_size'), 1, 10000),
             batchSize: self::clamp($get('batch_size'), 10, 500),
@@ -100,50 +96,16 @@ final readonly class Options
             aiProvider: AiProvider::fromStored($get('ai_provider')),
             aiModel: self::model((string) $get('ai_model')),
             aiMaxItems: self::clamp($get('ai_max_items'), 1, 1000),
-            randomizeAuthors: (bool) $get('randomize_authors'),
-            authorAccounts: self::words((string) $get('author_accounts'), []),
-            excludedAccounts: self::words((string) $get('excluded_accounts'), []),
-            actingAccount: trim((string) $get('acting_account')),
             autoSchedule: (bool) $get('auto_schedule'),
             autoIntervalHours: in_array($interval, [1, 6, 12, 24], true) ? $interval : 12,
             runNow: (bool) $get('run_now'),
-            timezone: self::timezone($settings),
+            timezone: self::timezone($timezone),
         );
-    }
-
-    /**
-     * The accounts a random-author run may act for: the listed ones minus the excluded
-     * ones, and none at all when random authors are off.
-     *
-     * @return list<string>
-     *
-     * @since 0.1.0
-     */
-    public function authorPool(): array
-    {
-        if (! $this->randomizeAuthors) {
-            return [];
-        }
-
-        return array_values(array_diff($this->authorAccounts, $this->excludedAccounts));
     }
 
     private static function clamp(mixed $value, int $min, int $max): int
     {
         return max($min, min($max, is_numeric($value) ? (int) $value : $min));
-    }
-
-    /**
-     * @param  list<string>  $fallback
-     *
-     * @return list<string>
-     */
-    private static function words(string $text, array $fallback, bool $lower = false): array
-    {
-        $parts = preg_split('/[\s,;]+/', $lower ? strtolower($text) : $text, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $parts = array_values(array_unique($parts));
-
-        return $parts === [] ? $fallback : $parts;
     }
 
     /**
@@ -171,14 +133,8 @@ final readonly class Options
         return $model === '' ? (string) Defaults::ALL['ai_model'] : substr($model, 0, 120);
     }
 
-    private static function timezone(SettingsReader $settings): string
+    private static function timezone(string $name): string
     {
-        $name = $settings->get('general', 'timezone');
-
-        if (! is_string($name) || $name === '') {
-            return 'UTC';
-        }
-
         try {
             new DateTimeZone($name);
         } catch (Throwable) {

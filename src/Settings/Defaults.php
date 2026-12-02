@@ -31,7 +31,7 @@ final class Defaults
      */
     public const array ALL = [
         'post_status' => 'draft',
-        'post_types' => 'post',
+        'post_types' => ['post'],
         'posts_per_day' => 8,
         'pool_size' => 1500,
         'batch_size' => 75,
@@ -49,10 +49,6 @@ final class Defaults
         'ai_provider' => 'deepseek',
         'ai_model' => 'deepseek-v4-flash',
         'ai_max_items' => 150,
-        'randomize_authors' => false,
-        'author_accounts' => '',
-        'excluded_accounts' => '',
-        'acting_account' => '',
         'auto_schedule' => false,
         'auto_interval' => '12',
         'run_now' => false,

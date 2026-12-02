@@ -34,6 +34,7 @@ use Teme\Contracts\Jobs\PluginHasJobs;
 use Teme\Contracts\Plugins\Plugin;
 use Teme\Contracts\Settings\SecretReader;
 use Teme\Contracts\Settings\SettingsReader;
+use Teme\Contracts\Site\SiteInfo;
 use Teme\Contracts\Status\ChecksStatus;
 
 /**
@@ -52,6 +53,7 @@ final class SchedulelyPlugin implements ChecksStatus, Plugin, PluginHasJobs
         private readonly ContentWriter $writer,
         private readonly OutboundHttp $http,
         private readonly Jobs $jobs,
+        private readonly SiteInfo $site,
     ) {}
 
     /**
@@ -91,12 +93,12 @@ final class SchedulelyPlugin implements ChecksStatus, Plugin, PluginHasJobs
      */
     public function statusChecks(): array
     {
-        return (new StatusChecks($this->settings, $this->secrets, $this->db(), static fn (): int => time()))->statusChecks();
+        return (new StatusChecks($this->settings, $this->secrets, $this->db(), static fn (): int => time(), $this->site->timeZone()))->statusChecks();
     }
 
     private function service(): RunService
     {
-        return new RunService($this->settings, $this->secrets, $this->writer, $this->http, $this->db(), static fn (): int => time(), new Randomizer);
+        return new RunService($this->settings, $this->secrets, $this->writer, $this->http, $this->db(), static fn (): int => time(), new Randomizer, $this->site->timeZone());
     }
 
     private function db(): ConnectionInterface

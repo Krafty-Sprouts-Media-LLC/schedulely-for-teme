@@ -60,7 +60,7 @@ final readonly class RunNowTrigger
         }
 
         try {
-            return $this->jobs->queue('run', ['actor' => (string) ($event->actorId ?? '')], Words::say('Schedule the queued items'));
+            return $this->jobs->queue('run', [], Words::say('Schedule the queued items'));
         } catch (InvalidArgumentException) {
             // Teme queues a plugin's job only for a person or the operator; a save with
             // no person behind it (a script, an import) is refused, and that is not an error here.

@@ -19,5 +19,13 @@ it('enables Schedulely and runs its scheduling job on Teme 1.9.1', function (): 
     $admin = $this->person('administrator');
     $plugin = $this->plugin(dirname(__DIR__, 2))->enable($admin);
 
-    expect($plugin->runJob('run', ['actor' => $admin->id])->state)->toBe(JobRun::FINISHED);
+    expect($plugin->runJob('run')->state)->toBe(JobRun::FINISHED);
+});
+
+it('accepts multiple content types from the site picker', function (): void {
+    $plugin = $this->plugin(dirname(__DIR__, 2))->enable();
+
+    $plugin->changeSettings(['post_types' => ['post', 'page']]);
+
+    expect($plugin->runJob('run')->state)->toBe(JobRun::FINISHED);
 });
