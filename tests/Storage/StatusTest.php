@@ -15,7 +15,8 @@ declare(strict_types=1);
 
 use KraftySprouts\Schedulely\Status\StatusChecks;
 use KraftySprouts\Schedulely\Tests\Support\ArraySettings;
-use KraftySprouts\Schedulely\Tests\Support\FixedSecret;
+use Teme\Contracts\Ai\AiStanding;
+use Teme\Contracts\Ai\SiteAi;
 use Teme\Contracts\Status\StatusNotice;
 
 const STATUS_NOW = 1_794_988_800;
@@ -25,10 +26,14 @@ const STATUS_NOW = 1_794_988_800;
  *
  * @return list<StatusNotice>
  */
-function notices(array $settings = [], ?string $key = null): array
+function notices(array $settings = [], ?AiStanding $standing = null): array
 {
     $good = ['posts_per_day' => 3, 'scheduling_mode' => 'sequential', 'start_time' => '9:00 AM', 'end_time' => '5:00 PM'];
-    $checks = new StatusChecks(new ArraySettings(['plugin.schedulely' => $settings + $good]), new FixedSecret($key), static fn (): int => STATUS_NOW, 'UTC');
+    $ai = Mockery::mock(SiteAi::class);
+    if ($standing !== null) {
+        $ai->shouldReceive('standing')->once()->with('order-queue')->andReturn($standing);
+    }
+    $checks = new StatusChecks(new ArraySettings(['plugin.schedulely' => $settings + $good]), $ai, static fn (): int => STATUS_NOW, 'UTC');
 
     $found = [];
     foreach ($checks->statusChecks() as $check) {
@@ -40,11 +45,6 @@ function notices(array $settings = [], ?string $key = null): array
     }
 
     return $found;
-}
-
-function messages(array $notices): array
-{
-    return array_map(static fn (StatusNotice $n): string => $n->message, $notices);
 }
 
 it('is quiet when everything is set up and nothing needs saying', function (): void {
@@ -68,14 +68,19 @@ it('says timezone ordering needs Random mode', function (): void {
     expect($found)->toHaveCount(1)->and($found[0]->level)->toBe('info')->and($found[0]->message)->toContain('Random');
 });
 
-it('warns when AI ordering is chosen without a key', function (): void {
-    $found = notices(['reorder_queue' => true, 'ordering_method' => 'ai'], key: null);
+it('uses the AI standing sentence when the ordering task is unavailable', function (): void {
+    $settings = ['reorder_queue' => true, 'ordering_method' => 'ai'];
+    $refused = new AiStanding(false, 'no-model', 'Choose a model in Settings.', 0, 0, null);
+    $ready = new AiStanding(true, 'ready', '', 0, 0, null);
 
-    expect($found)->toHaveCount(1)->and($found[0]->level)->toBe('warning')->and($found[0]->message)->toContain('key');
-    expect(notices(['reorder_queue' => true, 'ordering_method' => 'ai'], key: 'dummy-key-not-real'))->toBe([]);
+    $notices = notices($settings, $refused);
+    expect($notices)->toHaveCount(1)
+        ->and($notices[0]->level)->toBe('warning')
+        ->and($notices[0]->message)->toBe($refused->sentence)
+        ->and(notices($settings, $ready))->toBe([]);
 });
 
-it('does not worry about a missing key when AI ordering is off', function (): void {
+it('does not check AI when that ordering method will not run', function (): void {
     expect(notices(['reorder_queue' => false, 'ordering_method' => 'ai']))->toBe([])
         ->and(notices(['reorder_queue' => true, 'ordering_method' => 'php']))->toBe([]);
 });

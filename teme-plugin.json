@@ -3,7 +3,7 @@
     "name": "krafty-sprouts/schedulely",
     "code": "schedulely",
     "label": "Schedulely",
-    "description": "Spreads queued drafts across future publishing windows, with daily quotas, minimum intervals, active weekdays and optional queue ordering. Sends a series' titles, never article text, to the AI service you pick, and only if you turn AI ordering on.",
+    "description": "Spreads queued drafts across future publishing windows, with daily quotas, minimum intervals, active weekdays and optional queue ordering. Sends a series' titles, never article text, to the model the site chooses, and only if you turn AI ordering on.",
     "version": "0.1.0",
     "requires": {
         "teme": "^1.9"
@@ -12,8 +12,7 @@
     "author": "Krafty Sprouts Media, LLC",
     "homepage": "https://kraftysprouts.com",
     "license": "GPL-2.0-or-later",
-    "capabilities": ["content.read", "content.write", "jobs", "http", "notices.send"],
-    "hosts": ["api.deepseek.com", "api.openai.com", "openrouter.ai"],
+    "capabilities": ["content.read", "content.write", "jobs", "ai", "notices.send"],
     "jobs": [
         { "key": "run", "label": "Schedule the queued items", "long": true, "tries": 2, "backoff": [60] }
     ],
@@ -21,9 +20,19 @@
         { "job": "run", "every": "day", "enabledBy": "auto_schedule", "everyFrom": "auto_interval" }
     ],
     "owns": {
-        "tables": ["schedulely_runs", "schedulely_reorder_log"]
+        "tables": ["schedulely_runs"]
     },
     "contributes": {
+        "aiTasks": [
+            {
+                "id": "order-queue",
+                "label": "Order the queue",
+                "description": "Spaces related items apart using their titles.",
+                "needs": ["text", "structured-output"],
+                "sends": "draft",
+                "maxOutputTokens": 8000
+            }
+        ],
         "notices": [
             { "id": "run_finished", "label": "Schedulely?s automatic run finished", "audience": "starter", "channels": ["mail", "inbox"], "defaults": ["inbox"] },
             { "id": "run_failed", "label": "Schedulely?s automatic run failed", "audience": "starter", "channels": ["mail", "inbox"], "defaults": ["inbox"] }
@@ -163,7 +172,7 @@
                 "key": "ordering_method",
                 "type": "select",
                 "label": "Ordering method",
-                "description": "PHP ordering is instant, free and needs no service: it groups items by title with the US state removed and spreads each series. AI ordering asks the service below and falls back to PHP if it fails.",
+                "description": "PHP ordering is instant, free and needs no service: it groups items by title with the US state removed and spreads each series. AI ordering uses the model chosen for Schedulely in Settings > AI and falls back to PHP if it fails.",
                 "default": "php",
                 "options": { "php": "PHP ordering (recommended)", "ai": "AI ordering" }
             },
@@ -188,38 +197,6 @@
                 "label": "Shuffle before assigning dates",
                 "description": "Used when reordering is off, and on every automatic run. Randomises which queued items get the next slots instead of oldest-first.",
                 "default": true
-            },
-            {
-                "key": "ai_provider",
-                "type": "select",
-                "label": "AI service",
-                "description": "Which service AI ordering calls. Only a title-based slug and a number are sent for each item, never article text.",
-                "default": "deepseek",
-                "options": { "deepseek": "DeepSeek", "openai": "OpenAI", "openrouter": "OpenRouter" }
-            },
-            {
-                "key": "ai_model",
-                "type": "text",
-                "label": "AI model",
-                "description": "The model to ask. Use a fast one that is not a reasoning model.",
-                "default": "deepseek-v4-flash",
-                "maxLength": 120,
-                "example": "deepseek-v4-flash"
-            },
-            {
-                "key": "ai_api_key",
-                "type": "secret",
-                "label": "AI service key",
-                "description": "The service's API key. Stored encrypted, never shown again. Leave empty to keep the saved one."
-            },
-            {
-                "key": "ai_max_items",
-                "type": "number",
-                "label": "Most items per AI request",
-                "description": "Teme allows a plugin ten seconds per request, so a bigger queue is ordered with PHP instead.",
-                "default": 150,
-                "min": 1,
-                "max": 1000
             },
             {
                 "key": "auto_schedule",

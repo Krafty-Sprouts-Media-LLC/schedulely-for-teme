@@ -15,7 +15,6 @@ namespace KraftySprouts\Schedulely\Settings;
 
 use DateTimeZone;
 use KraftySprouts\Schedulely\Engine\SchedulingMode;
-use KraftySprouts\Schedulely\Ordering\AiProvider;
 use KraftySprouts\Schedulely\Ordering\OrderingMethod;
 use KraftySprouts\Schedulely\Ordering\Spread;
 use KraftySprouts\Schedulely\Time\TimeOfDay;
@@ -53,9 +52,6 @@ final readonly class Options
         public Spread $spread,
         public bool $timezoneOrdering,
         public bool $shuffle,
-        public AiProvider $aiProvider,
-        public string $aiModel,
-        public int $aiMaxItems,
         public string $timezone,
     ) {}
 
@@ -89,9 +85,6 @@ final readonly class Options
             spread: Spread::fromStored($get('php_spread')),
             timezoneOrdering: (bool) $get('timezone_ordering'),
             shuffle: (bool) $get('shuffle_queue'),
-            aiProvider: AiProvider::fromStored($get('ai_provider')),
-            aiModel: self::model((string) $get('ai_model')),
-            aiMaxItems: self::clamp($get('ai_max_items'), 1, 1000),
             timezone: self::timezone($timezone),
         );
     }
@@ -117,13 +110,6 @@ final readonly class Options
         ksort($days);
 
         return $days === [] ? [0, 1, 2, 3, 4, 5, 6] : array_values($days);
-    }
-
-    private static function model(string $model): string
-    {
-        $model = trim($model);
-
-        return $model === '' ? (string) Defaults::ALL['ai_model'] : substr($model, 0, 120);
     }
 
     private static function timezone(string $name): string

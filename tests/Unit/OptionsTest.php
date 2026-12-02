@@ -13,7 +13,6 @@
 declare(strict_types=1);
 
 use KraftySprouts\Schedulely\Engine\SchedulingMode;
-use KraftySprouts\Schedulely\Ordering\AiProvider;
 use KraftySprouts\Schedulely\Ordering\OrderingMethod;
 use KraftySprouts\Schedulely\Ordering\Spread;
 use KraftySprouts\Schedulely\Settings\Defaults;
@@ -43,9 +42,6 @@ it('falls back to WordPress Schedulely\'s defaults when nothing is saved', funct
         ->and($o->method)->toBe(OrderingMethod::Php)
         ->and($o->spread)->toBe(Spread::Even)
         ->and($o->timezoneOrdering)->toBeFalse()
-        ->and($o->aiProvider)->toBe(AiProvider::Deepseek)
-        ->and($o->aiModel)->toBe('deepseek-v4-flash')
-        ->and($o->aiMaxItems)->toBe(150)
         ->and($o->timezone)->toBe('UTC');
 });
 
@@ -53,7 +49,7 @@ it('reads saved values', function (): void {
     $o = optionsFrom([
         'post_status' => 'review', 'posts_per_day' => 12, 'start_time' => '9:00 AM', 'end_time' => '6:30 PM',
         'scheduling_mode' => 'hybrid', 'ordering_method' => 'ai', 'php_spread' => 'round_robin',
-        'reorder_queue' => true, 'shuffle_queue' => false, 'ai_provider' => 'openai',
+        'reorder_queue' => true, 'shuffle_queue' => false,
         'min_interval' => 25, 'safety_buffer' => 10,
     ], 'America/Chicago');
 
@@ -66,7 +62,6 @@ it('reads saved values', function (): void {
         ->and($o->spread)->toBe(Spread::RoundRobin)
         ->and($o->reorder)->toBeTrue()
         ->and($o->shuffle)->toBeFalse()
-        ->and($o->aiProvider)->toBe(AiProvider::OpenAi)
         ->and($o->minInterval)->toBe(25)
         ->and($o->safetyBufferSeconds)->toBe(600)
         ->and($o->timezone)->toBe('America/Chicago');
@@ -83,8 +78,6 @@ it('keeps numbers inside the range WordPress allowed', function (string $key, in
     ['batch_size', 9999, 500, 'batchSize'],
     ['min_interval', 0, 1, 'minInterval'],
     ['min_interval', 5000, 1440, 'minInterval'],
-    ['ai_max_items', 0, 1, 'aiMaxItems'],
-    ['ai_max_items', 9000, 1000, 'aiMaxItems'],
 ]);
 
 it('does not replace an invalid configured time with a different window', function (): void {

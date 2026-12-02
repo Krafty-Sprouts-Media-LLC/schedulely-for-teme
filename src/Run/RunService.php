@@ -15,31 +15,26 @@ declare(strict_types=1);
 namespace KraftySprouts\Schedulely\Run;
 
 use Closure;
-use Illuminate\Database\ConnectionInterface;
 use KraftySprouts\Schedulely\Engine\ActingPeople;
 use KraftySprouts\Schedulely\Engine\RunReport;
 use KraftySprouts\Schedulely\Engine\RunSettings;
 use KraftySprouts\Schedulely\Engine\Scheduler;
 use KraftySprouts\Schedulely\Engine\SlotPlanner;
 use KraftySprouts\Schedulely\Ordering\AiOrderer;
-use KraftySprouts\Schedulely\Ordering\OrderingMethod;
 use KraftySprouts\Schedulely\Ordering\PhpOrderer;
 use KraftySprouts\Schedulely\Ordering\QueueOrderer;
 use KraftySprouts\Schedulely\Ordering\UsTimezones;
-use KraftySprouts\Schedulely\Settings\Defaults;
 use KraftySprouts\Schedulely\Settings\Options;
-use KraftySprouts\Schedulely\Storage\ReorderLogStore;
 use KraftySprouts\Schedulely\Storage\RunHistory;
 use KraftySprouts\Schedulely\Support\Words;
 use KraftySprouts\Schedulely\Time\PublishingWindow;
 use KraftySprouts\Schedulely\Time\SiteCalendar;
 use Random\Randomizer;
+use Teme\Contracts\Ai\SiteAi;
 use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Content\ItemRef;
-use Teme\Contracts\Http\OutboundHttp;
 use Teme\Contracts\Jobs\JobFailed;
-use Teme\Contracts\Settings\SecretReader;
 use Teme\Contracts\Settings\SettingsReader;
 
 /**
@@ -58,11 +53,10 @@ final readonly class RunService
      */
     public function __construct(
         private SettingsReader $settings,
-        private SecretReader $secrets,
         private ContentWriter $writer,
         private ContentReader $reader,
-        private OutboundHttp $http,
-        private ConnectionInterface $db,
+        private SiteAi $ai,
+        private RunHistory $history,
         private Closure $clock,
         private Randomizer $random,
         private string $timezone,
@@ -109,30 +103,21 @@ final readonly class RunService
             new ActingPeople($personId, [], $this->random),
         );
 
-        $ordered = $this->orderer($options)->order($items, $manual);
+        $ordered = $this->orderer($options, $personId)->order($items, $manual);
         $groups = $options->timezoneOrdering && $ordered->reordered ? $this->groups($ordered->items) : null;
 
         $report = $scheduler->run($ordered->items, $now, $progress, $options->batchSize, $groups);
 
-        (new RunHistory($this->db))->record($report, $now, $manual, $ordered->method);
+        $this->history->record($report, $now, $manual, $ordered);
 
         return $report;
     }
 
-    private function orderer(Options $options): QueueOrderer
+    private function orderer(Options $options, string $personId): QueueOrderer
     {
-        $ai = null;
-
-        if ($options->method === OrderingMethod::Ai) {
-            $ai = new AiOrderer(
-                $this->http, $options->aiProvider, $options->aiModel,
-                $this->secrets->secret(Defaults::GROUP, 'ai_api_key'), $options->aiMaxItems,
-            );
-        }
-
         return new QueueOrderer(
             $options->reorder, $options->method, $options->shuffle, new PhpOrderer($options->spread),
-            $ai, $this->random, new ReorderLogStore($this->db),
+            new AiOrderer($this->ai, $personId), $this->random,
         );
     }
 

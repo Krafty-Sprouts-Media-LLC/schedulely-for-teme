@@ -93,3 +93,16 @@ it('schedules a draft when a manager clicks the Run now action', function (): vo
     $this->post(route('plugins.actions.run', ['code' => 'schedulely', 'action' => 'run-now']))->assertRedirect();
     $this->assertDatabaseHas('contents', ['id' => $draft->id, 'status' => 'scheduled']);
 });
+
+it('finishes with PHP ordering when the site AI task is unavailable', function (): void {
+    $plugin = enableSchedulely($this);
+    $plugin->changeSettings(['reorder_queue' => true, 'ordering_method' => 'ai', 'posts_per_day' => 1]);
+    $this->draft('Best pizza in Texas');
+    $this->draft('Best pizza in Ohio');
+
+    $job = $plugin->runJob('run', ['action' => 'run-now']);
+
+    expect($job->state)->toBe(JobRun::FINISHED)
+        ->and($job->message)->toContain('Scheduled 2 of 2');
+    $this->assertDatabaseHas('schedulely_runs', ['scheduled' => 2, 'ordered_by' => 'php']);
+});

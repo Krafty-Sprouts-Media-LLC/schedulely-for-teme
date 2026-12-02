@@ -4,19 +4,19 @@ Spreads queued drafts across future publishing windows. Items in the chosen stat
 
 ## Capabilities and hooks (`teme-plugin.json`)
 
-- Capabilities: `content.read`, `content.write`, `jobs`, `notices.send`, `http` (hosts `api.deepseek.com`, `api.openai.com`, `openrouter.ai`, only when AI ordering is on).
+- Capabilities: `content.read`, `content.write`, `jobs`, `notices.send`, `ai` (the `order-queue` task runs only for manual AI ordering).
 - Jobs: `run` is queued by the Run now button and by the native schedule. The schedule is off by default.
-- Tables (`owns`): `schedulely_runs`, `schedulely_reorder_log`, from `database/migrations`.
-- Settings: one group, `plugin.schedulely`, declared under `contributes.settings`; the key `ai_api_key` is a secret. Settings are read when a run starts, never in a constructor.
+- Tables (`owns`): `schedulely_runs`, from `database/migrations`.
+- Settings: one group, `plugin.schedulely`, declared under `contributes.settings`. Settings are read when a run starts, never in a constructor.
 - Runs act for the person Teme provides. Automatic runs use the administrator who enabled Schedulely; the site time zone comes from `SiteInfo`.
 
 ## Layout
 
 - `src/Time`, `src/Engine`, `src/Ordering`: pure logic with no Teme or Laravel in it (window, capacity, slot planner, scheduler, PHP and AI ordering, US timezones).
-- `src/Storage`: the run state and ordering stores. `src/Run`: `ContentQueue`, `RunService`, and `RunJob`. `src/Status`: the notices raised on every admin page. `src/Settings`: `Defaults` and `Options`.
+- `src/Storage`: the run history store. `src/Run`: `ContentQueue`, `RunService`, and `RunJob`. `src/Status`: the notices raised on every admin page. `src/Settings`: `Defaults` and `Options`.
 - `src/SchedulelyPlugin.php` is the only class Teme builds.
 
-Rules for this package: `declare(strict_types=1)`; a file header (filename, author, description, `@package`, `@since`) on every PHP file and `@since` on every class and public method; every sentence a person reads goes through `Support\Words::say()`; no class from Teme's `App` namespace, ever; no real API key in a file or a test (tests use `FakeHttp` and a dummy key).
+Rules for this package: `declare(strict_types=1)`; a file header (filename, author, description, `@package`, `@since`) on every PHP file and `@since` on every class and public method; every sentence a person reads goes through `Support\Words::say()`; no class from Teme's `App` namespace, ever.
 
 ## Enable on Teme 1.9
 
@@ -38,7 +38,7 @@ php ..\teme-dev\vendor\bin\pint --config=pint.json --test src tests database
 php ..\teme-dev\vendor\bin\phpstan analyse -c phpstan.neon --no-progress
 ```
 
-Run Teme's PostgreSQL test service with `docker compose up -d postgres_test` in the Teme checkout. The plugin test uses Teme's testing kit and only refreshes a test database. The older store tests still use in-memory SQLite. `bin/smoke.ps1 -AdminEmail admin@example.com` checks the plugin against a real development site.
+Run Teme's PostgreSQL test service with `docker compose up -d postgres_test` in the Teme checkout. The plugin test uses Teme's testing kit and only refreshes a test database. `bin/smoke.ps1 -AdminEmail admin@example.com` checks the plugin against a real development site.
 
 ## Handbook
 

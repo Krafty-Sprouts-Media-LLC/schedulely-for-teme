@@ -16,12 +16,12 @@ namespace KraftySprouts\Schedulely\Status;
 use Closure;
 use KraftySprouts\Schedulely\Engine\Capacity;
 use KraftySprouts\Schedulely\Engine\SchedulingMode;
+use KraftySprouts\Schedulely\Ordering\AiOrderer;
 use KraftySprouts\Schedulely\Ordering\OrderingMethod;
-use KraftySprouts\Schedulely\Settings\Defaults;
 use KraftySprouts\Schedulely\Settings\Options;
 use KraftySprouts\Schedulely\Support\Words;
 use KraftySprouts\Schedulely\Time\SiteCalendar;
-use Teme\Contracts\Settings\SecretReader;
+use Teme\Contracts\Ai\SiteAi;
 use Teme\Contracts\Settings\SettingsReader;
 use Teme\Contracts\Status\ChecksStatus;
 use Teme\Contracts\Status\StatusNotice;
@@ -40,7 +40,7 @@ final readonly class StatusChecks implements ChecksStatus
      */
     public function __construct(
         private SettingsReader $settings,
-        private SecretReader $secrets,
+        private SiteAi $ai,
         private Closure $clock,
         private string $timezone,
     ) {}
@@ -55,7 +55,7 @@ final readonly class StatusChecks implements ChecksStatus
         return [
             new NoticeCheck($this->capacity(...)),
             new NoticeCheck($this->timezoneMode(...)),
-            new NoticeCheck($this->aiKey(...)),
+            new NoticeCheck($this->aiStanding(...)),
         ];
     }
 
@@ -89,7 +89,7 @@ final readonly class StatusChecks implements ChecksStatus
         return null;
     }
 
-    private function aiKey(): ?StatusNotice
+    private function aiStanding(): ?StatusNotice
     {
         $options = Options::read($this->settings, $this->timezone);
 
@@ -97,12 +97,8 @@ final readonly class StatusChecks implements ChecksStatus
             return null;
         }
 
-        $key = $this->secrets->secret(Defaults::GROUP, 'ai_api_key');
+        $standing = $this->ai->standing(AiOrderer::TASK);
 
-        if ($key !== null && trim($key) !== '') {
-            return null;
-        }
-
-        return new StatusNotice('warning', Words::say('Schedulely: AI ordering is chosen but no AI service key is saved, so PHP ordering is used.'), true);
+        return $standing->available ? null : new StatusNotice('warning', $standing->sentence, true);
     }
 }

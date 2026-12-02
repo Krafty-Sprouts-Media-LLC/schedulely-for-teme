@@ -33,5 +33,6 @@ final readonly class OrderResult
         public array $items,
         public bool $reordered,
         public string $method = '',
+        public ?string $fallbackReason = null,
     ) {}
 }

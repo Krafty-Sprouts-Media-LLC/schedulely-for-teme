@@ -13,8 +13,8 @@ declare(strict_types=1);
 
 namespace KraftySprouts\Schedulely\Ordering;
 
-use KraftySprouts\Schedulely\Support\Words;
 use Random\Randomizer;
+use Teme\Contracts\Ai\AiRefused;
 use Teme\Contracts\Content\ItemRef;
 
 /**
@@ -29,7 +29,6 @@ final readonly class QueueOrderer
     /**
      * @param  bool  $enabled  the "reorder the queue" setting
      * @param  bool  $shuffle  the "shuffle" setting, used when no reordering happens
-     * @param  AiOrderer|null  $ai  null when no AI service is set up
      *
      * @since 0.1.0
      */
@@ -38,9 +37,8 @@ final readonly class QueueOrderer
         private OrderingMethod $method,
         private bool $shuffle,
         private PhpOrderer $php,
-        private ?AiOrderer $ai,
+        private AiOrderer $ai,
         private Randomizer $random,
-        private ReorderLog $log,
     ) {}
 
     /**
@@ -58,7 +56,7 @@ final readonly class QueueOrderer
         }
 
         if ($allowReorder && $this->enabled) {
-            return $this->method === OrderingMethod::Ai ? $this->viaAi($items) : $this->viaPhp($items, Words::say('PHP ordering applied; the ordering method is PHP, so the AI was not called.'));
+            return $this->method === OrderingMethod::Ai ? $this->viaAi($items) : new OrderResult($this->php->order($items), true, 'php');
         }
 
         return new OrderResult($this->shuffle ? $this->random->shuffleArray($items) : $items, false);
@@ -69,53 +67,10 @@ final readonly class QueueOrderer
      */
     private function viaAi(array $items): OrderResult
     {
-        if ($this->ai === null) {
-            return $this->viaPhp($items, Words::say('PHP ordering applied as the automatic fallback; no AI service is set up.'));
+        try {
+            return new OrderResult($this->ai->reorder($items), true, 'ai');
+        } catch (AiRefused $refusal) {
+            return new OrderResult($this->php->order($items), true, 'php', $refusal->reason);
         }
-
-        $outcome = $this->ai->reorder($items);
-
-        if (! $outcome->ok) {
-            $this->log->append(new ReorderLogEntry(
-                'error', $this->modelName(), count($items), $outcome->httpCode, $outcome->usageTokens,
-                $outcome->errorCode, $outcome->errorMessage, $outcome->assistantExcerpt, $outcome->rawExcerpt,
-                Words::say('The AI request failed; the queue is ordered in PHP instead.'),
-            ));
-
-            return $this->viaPhp($items, Words::say('PHP ordering applied as the automatic fallback after the AI request failed (:code).', ['code' => $outcome->errorCode]), $outcome->errorCode);
-        }
-
-        $byId = [];
-        foreach ($items as $item) {
-            $byId[$item->id] = $item;
-        }
-
-        $this->log->append(new ReorderLogEntry(
-            'success', $this->modelName(), count($items), $outcome->httpCode, $outcome->usageTokens,
-            assistantExcerpt: $outcome->assistantExcerpt, note: $outcome->note,
-        ));
-
-        return new OrderResult(array_map(static fn (string $id): ItemRef => $byId[$id], $outcome->orderedIds), true, 'ai');
-    }
-
-    /**
-     * @param  list<ItemRef>  $items
-     */
-    private function viaPhp(array $items, string $why, string $errorCode = ''): OrderResult
-    {
-        $ordered = $this->php->order($items);
-
-        $this->log->append(new ReorderLogEntry(
-            'success', 'php', count($items), errorCode: $errorCode,
-            assistantExcerpt: '{"ordered_ids":['.implode(',', array_map(static fn (ItemRef $item): string => $item->id, $ordered)).']}',
-            note: $why.' '.$this->php->summary($items),
-        ));
-
-        return new OrderResult($ordered, true, 'php');
-    }
-
-    private function modelName(): string
-    {
-        return $this->ai?->modelName() ?? 'ai';
     }
 }

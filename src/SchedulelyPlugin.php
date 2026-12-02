@@ -14,20 +14,19 @@ declare(strict_types=1);
 
 namespace KraftySprouts\Schedulely;
 
-use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 use KraftySprouts\Schedulely\Run\RunJob;
 use KraftySprouts\Schedulely\Run\RunService;
 use KraftySprouts\Schedulely\Status\StatusChecks;
+use KraftySprouts\Schedulely\Storage\RunHistory;
 use Random\Randomizer;
+use Teme\Contracts\Ai\SiteAi;
 use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Hooks\Hooks;
-use Teme\Contracts\Http\OutboundHttp;
 use Teme\Contracts\Jobs\PluginHasJobs;
 use Teme\Contracts\Notices\Notices;
 use Teme\Contracts\Plugins\Plugin;
-use Teme\Contracts\Settings\SecretReader;
 use Teme\Contracts\Settings\SettingsReader;
 use Teme\Contracts\Site\SiteInfo;
 use Teme\Contracts\Status\ChecksStatus;
@@ -43,10 +42,9 @@ final class SchedulelyPlugin implements ChecksStatus, Plugin, PluginHasJobs
     /** @since 0.1.0 */
     public function __construct(
         private readonly SettingsReader $settings,
-        private readonly SecretReader $secrets,
         private readonly ContentWriter $writer,
         private readonly ContentReader $reader,
-        private readonly OutboundHttp $http,
+        private readonly SiteAi $ai,
         private readonly SiteInfo $site,
         private readonly Notices $notices,
     ) {}
@@ -73,16 +71,11 @@ final class SchedulelyPlugin implements ChecksStatus, Plugin, PluginHasJobs
      */
     public function statusChecks(): array
     {
-        return (new StatusChecks($this->settings, $this->secrets, static fn (): int => time(), $this->site->timeZone()))->statusChecks();
+        return (new StatusChecks($this->settings, $this->ai, static fn (): int => time(), $this->site->timeZone()))->statusChecks();
     }
 
     private function service(): RunService
     {
-        return new RunService($this->settings, $this->secrets, $this->writer, $this->reader, $this->http, $this->db(), static fn (): int => time(), new Randomizer, $this->site->timeZone());
-    }
-
-    private function db(): ConnectionInterface
-    {
-        return DB::connection();
+        return new RunService($this->settings, $this->writer, $this->reader, $this->ai, new RunHistory(DB::connection()), static fn (): int => time(), new Randomizer, $this->site->timeZone());
     }
 }

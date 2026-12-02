@@ -15,6 +15,7 @@ namespace KraftySprouts\Schedulely\Storage;
 
 use Illuminate\Database\ConnectionInterface;
 use KraftySprouts\Schedulely\Engine\RunReport;
+use KraftySprouts\Schedulely\Ordering\OrderResult;
 
 /**
  * Owns access to the plugin's run history table.
@@ -29,7 +30,7 @@ final readonly class RunHistory
     public function __construct(private ConnectionInterface $db) {}
 
     /** @since next */
-    public function record(RunReport $report, int $startedAt, bool $manual, string $method): void
+    public function record(RunReport $report, int $startedAt, bool $manual, OrderResult $ordering): void
     {
         $this->db->table(self::TABLE)->insert([
             'started_at' => $startedAt,
@@ -37,7 +38,8 @@ final readonly class RunHistory
             'scheduled' => $report->scheduledCount,
             'queued' => $report->queueTotal,
             'failed' => $report->failedCount,
-            'ordered_by' => $method,
+            'ordered_by' => $ordering->method,
+            'ai_fallback' => $ordering->fallbackReason,
             'summary' => mb_substr($report->summary(), 0, 500),
         ]);
     }

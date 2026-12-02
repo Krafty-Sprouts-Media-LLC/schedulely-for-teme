@@ -22,9 +22,9 @@ Made without asking, each with why. Newest at the end.
 
 **D11. Slot-based and random placement keep WordPress's exact rules**, including its quirks: Sequential/Hybrid ignore the minimum interval; a failed slot counts toward the day's quota so the day advances; the safety buffer is applied to the start of the usable span.
 
-**D12. WordPress options that were filters** (`schedulely_schedule_safety_buffer_seconds`, `schedulely_max_posts_per_run`, `schedulely_ai_reorder_*`) are settings or fixed constants. Where it was a developer-only filter with a sensible fixed value (AI temperature 0.3, 64K token ceiling, 3600 s timeouts), it is a constant in `Defaults`.
+**D12. Scheduling safety buffer and pool size remain Schedulely settings.** Provider options belong to the site?s AI connection.
 
-**D13. AI ordering sends only what WordPress sent** (ID and slug-like text per line, no content), through `OutboundHttp`. The provider API key is a `secret` setting and is never logged or stored in the reorder log. No real key appears in any file or test; tests use a fake `OutboundHttp`.
+**D13. AI ordering uses SiteAi.** Only numbered title-derived slugs are sent, in a fenced input. Model choice, access and usage live in Teme.
 
 **D14. Run now uses Teme?s settings action.** The action and native schedule queue the same job; only the action may reorder the queue.
 
@@ -36,7 +36,7 @@ Made without asking, each with why. Newest at the end.
 
 **D18. Scheduled items are written one `ContentWriter::schedule()` call each,** and the plugin writes its own ledger row straight after, rather than waiting for `ContentScheduled`, so the rest of the same run counts the item. The hook later writes the same row again (an upsert), which is harmless.
 
-**D19. AI ordering sends numbers, not IDs.** Teme's item IDs are 26-character ULIDs; numbering the lines 1…n keeps the prompt short and makes "no invented IDs" a range check. At most `ai_max_items` (default 150) per request because a plugin's call may take ten seconds (FINDINGS W11).
+**D19. AI ordering sends numbers, not IDs.** Numbered lines keep the answer short. Above the output token budget, Schedulely orders in PHP.
 
 **D20. No notification email.** Teme offers none to a plugin (FINDINGS W3, H8). The status notices stand in; they are quiet unless there is something to say (an always-on "everything is fine" notice would be noise on every admin page).
 

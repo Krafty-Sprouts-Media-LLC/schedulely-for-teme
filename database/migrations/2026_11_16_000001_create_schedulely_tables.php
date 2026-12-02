@@ -2,7 +2,7 @@
 /**
  * Filename: 2026_11_16_000001_create_schedulely_tables.php
  * Author: Krafty Sprouts Media, LLC
- * Description: Creates the tables for the last run and ordering attempts.
+ * Description: Creates the scheduling run log.
  *
  * @package KraftySprouts\Schedulely
  *
@@ -32,22 +32,8 @@ return new class extends Migration
             $table->integer('queued');
             $table->integer('failed');
             $table->string('ordered_by', 16);
+            $table->string('ai_fallback', 32)->nullable();
             $table->string('summary', 500);
-        });
-
-        Schema::create('schedulely_reorder_log', function (Blueprint $table): void {
-            $table->id();
-            $table->bigInteger('created_at');
-            $table->string('outcome', 16);
-            $table->string('model', 120);
-            $table->integer('item_count');
-            $table->integer('http_code')->nullable();
-            $table->integer('usage_tokens')->nullable();
-            $table->string('error_code', 64)->default('');
-            $table->text('error_message')->nullable();
-            $table->text('assistant_excerpt')->nullable();
-            $table->text('raw_excerpt')->nullable();
-            $table->text('note')->nullable();
         });
     }
 };
