@@ -10,8 +10,12 @@
 
  .PARAMETER Site
   The folder of the Teme development site. Defaults to ..\teme-dev beside this plugin.
+ .PARAMETER AdminEmail
+  The administrator account the plugin's scheduled jobs will act for.
 #>
 param(
+    [Parameter(Mandatory)]
+    [string] $AdminEmail,
     [string] $Site = (Join-Path $PSScriptRoot '..\..\teme-dev')
 )
 
@@ -25,7 +29,7 @@ function Step($name, [scriptblock] $block) {
 }
 
 Step 'Plugin is found' { php artisan teme:plugins }
-Step 'Enable (agrees to what the manifest asks for)' { php artisan teme:plugins:enable krafty-sprouts/schedulely --agree }
+Step 'Enable (agrees to what the manifest asks for)' { php artisan teme:plugins:enable krafty-sprouts/schedulely --agree "--as=$AdminEmail" }
 Step 'Run waiting database changes' { php artisan teme:plugins:migrate krafty-sprouts/schedulely }
 
 Write-Host '== Tables exist'

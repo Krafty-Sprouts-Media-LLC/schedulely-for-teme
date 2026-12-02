@@ -6,7 +6,7 @@
     "description": "Spreads queued drafts across future publishing windows, with daily quotas, minimum intervals, active weekdays and optional queue ordering. Sends a series' titles, never article text, to the AI service you pick, and only if you turn AI ordering on.",
     "version": "0.1.0",
     "requires": {
-        "teme": "^0.8 || ^0.9"
+        "teme": "^1.9"
     },
     "plugin": "KraftySprouts\\Schedulely\\SchedulelyPlugin",
     "author": "Krafty Sprouts Media, LLC",

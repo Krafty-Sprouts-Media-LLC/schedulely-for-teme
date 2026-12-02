@@ -42,6 +42,14 @@ final class FakeContext implements JobContext
         return 1;
     }
 
+    public function summary(string $message): void {}
+
+    /** @return list<string> */
+    public function permissions(): array
+    {
+        return [];
+    }
+
     public function personId(): string
     {
         return (string) ($this->payload['actor'] ?? 'test-person');

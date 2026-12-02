@@ -56,6 +56,11 @@ final class FakeWriter implements ContentWriter
         throw new LogicException('Schedulely never links translations.');
     }
 
+    public function unpublish(ItemRef $item, string $actingPersonId): ItemRef
+    {
+        throw new LogicException('Schedulely never unpublishes items.');
+    }
+
     public function schedule(ItemRef $item, DateTimeImmutable $at, string $actingPersonId): ItemRef
     {
         if (in_array($item->id, $this->refuse, true)) {

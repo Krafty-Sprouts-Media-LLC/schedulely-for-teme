@@ -18,17 +18,27 @@ Spreads queued drafts across future publishing windows. Items in the chosen stat
 
 Rules for this package: `declare(strict_types=1)`; a file header (filename, author, description, `@package`, `@since`) on every PHP file and `@since` on every class and public method; every sentence a person reads goes through `Support\Words::say()`; no class from Teme's `App` namespace, ever; no real API key in a file or a test (tests use `FakeHttp` and a dummy key).
 
+## Enable on Teme 1.9
+
+From the Teme site, name the administrator automatic runs will act for:
+
+```sh
+php artisan teme:plugins:enable krafty-sprouts/schedulely --agree --as=admin@example.com
+```
+
 ## Run the tests
 
 From this folder, with the development site's dependencies (Pest, Illuminate, `teme/contracts`) next door at `../teme-dev` (or set `SCHEDULELY_TEME_DEV`):
 
 ```powershell
-php ..\teme-dev\vendor\bin\pest --configuration=phpunit.xml
+$env:SCHEDULELY_TEME_DEV = (Resolve-Path ..\teme-dev).Path
+$env:TEME_VERSION = '1.9.1'
+php "$env:SCHEDULELY_TEME_DEV/vendor/bin/pest" --configuration="$env:SCHEDULELY_TEME_DEV/phpunit.xml" --bootstrap=tests/bootstrap.php tests
 php ..\teme-dev\vendor\bin\pint --config=pint.json --test src tests database
 php ..\teme-dev\vendor\bin\phpstan analyse -c phpstan.neon --no-progress
 ```
 
-The tests never touch the site's database: stores run against in-memory SQLite through the real migration file. `bin/smoke.ps1` checks the plugin against a real development site.
+Run Teme's PostgreSQL test service with `docker compose up -d postgres_test` in the Teme checkout. The plugin test uses Teme's testing kit and only refreshes a test database. The older store tests still use in-memory SQLite. `bin/smoke.ps1 -AdminEmail admin@example.com` checks the plugin against a real development site.
 
 ## Handbook
 

@@ -51,6 +51,16 @@ final class FakeHttp implements OutboundHttp
         return $this->reply;
     }
 
+    public function postMultipart(string $url, array $fields, array $files, array $headers = [], int $timeoutSeconds = 5): HttpAnswer
+    {
+        throw new LogicException('Schedulely never posts multipart forms.');
+    }
+
+    public function postRaw(string $url, string $body, string $contentType, array $headers = [], int $timeoutSeconds = 5): HttpAnswer
+    {
+        throw new LogicException('Schedulely never posts raw requests.');
+    }
+
     /**
      * A chat-completions answer carrying this assistant text.
      *
