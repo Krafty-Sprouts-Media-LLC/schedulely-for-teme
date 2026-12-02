@@ -16,6 +16,7 @@ namespace KraftySprouts\Schedulely\Storage;
 use Illuminate\Database\ConnectionInterface;
 use KraftySprouts\Schedulely\Engine\RunReport;
 use KraftySprouts\Schedulely\Ordering\OrderResult;
+use stdClass;
 
 /**
  * Owns access to the plugin's run history table.
@@ -42,5 +43,68 @@ final readonly class RunHistory
             'ai_fallback' => $ordering->fallbackReason,
             'summary' => mb_substr($report->summary(), 0, 500),
         ]);
+    }
+
+    /**
+     * Returns the latest completed run.
+     *
+     * @since next
+     */
+    public function latest(): ?stdClass
+    {
+        return $this->db->table(self::TABLE)->orderByDesc('id')->first();
+    }
+
+    /**
+     * Returns a page of completed runs, most recently recorded first.
+     *
+     * @return list<stdClass>
+     *
+     * @since next
+     */
+    public function page(int $page, int $perPage): array
+    {
+        return array_values($this->db->table(self::TABLE)->orderByDesc('id')->forPage($page, $perPage)->get()->all());
+    }
+
+    /**
+     * Returns the number of completed runs.
+     *
+     * @since next
+     */
+    public function count(): int
+    {
+        return $this->db->table(self::TABLE)->count();
+    }
+
+    /**
+     * Returns items scheduled by runs started in the interval, grouped by local day.
+     *
+     * @return array<string, int>
+     *
+     * @since next
+     */
+    public function totalsByDay(int $start, int $end, string $timezone): array
+    {
+        return $this->db->table(self::TABLE)
+            ->where('started_at', '>=', $start)
+            ->where('started_at', '<', $end)
+            ->selectRaw('CAST(to_timestamp(started_at) AT TIME ZONE ? AS date) AS day, SUM(scheduled) AS total', [$timezone])
+            ->groupBy('day')
+            ->pluck('total', 'day')
+            ->map(static fn (mixed $total): int => (int) $total)
+            ->all();
+    }
+
+    /**
+     * Deletes selected history rows and returns whether anything was deleted.
+     *
+     * @param  list<int>  $ids
+     *
+     * @since next
+     */
+    public function delete(array $ids): bool
+    {
+        return $this->db->table(self::TABLE)->whereIn('id', $ids)->delete() > 0;
     }
 }

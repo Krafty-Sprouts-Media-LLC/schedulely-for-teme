@@ -45,19 +45,117 @@
                 "job": "run"
             }
         ],
-        "admin": [
-            {
-                "surface": "tools",
-                "id": "schedulely",
-                "label": "Schedulely",
-                "description": "Spread queued drafts across publishing windows.",
-                "icon": "send",
-                "to": "settings"
-            }
+        "permissions": [
+            { "id": "manage", "label": "Manage Schedulely", "description": "View the queue and run history, schedule items, and delete log entries.", "roles": ["editor"] }
+        ],
+        "area": {
+            "label": "Schedulely",
+            "description": "Spread queued drafts across publishing windows.",
+            "icon": "send",
+            "menu": "tools",
+            "permission": "manage",
+            "pages": [
+                {
+                    "id": "overview",
+                    "label": "Overview",
+                    "blocks": [
+                        { "type": "actions", "id": "schedule", "actions": ["run-now"] },
+                        {
+                            "type": "figures",
+                            "id": "summary",
+                            "items": [
+                                { "id": "queued", "label": "Waiting now", "format": "number" },
+                                { "id": "scheduled-ahead", "label": "Scheduled ahead", "format": "number" },
+                                { "id": "scheduled-today", "label": "Scheduled for today", "format": "number" },
+                                { "id": "furthest", "label": "Furthest publish date", "format": "text" },
+                                { "id": "capacity", "label": "Daily capacity / quota", "format": "text" },
+                                { "id": "last-scheduled", "label": "Scheduled in last run", "format": "number" },
+                                { "id": "last-failed", "label": "Failures in last run", "format": "number" }
+                            ]
+                        },
+                        {
+                            "type": "chart",
+                            "id": "activity",
+                            "kind": "bar",
+                            "label": "Items scheduled by run date",
+                            "series": [{ "id": "scheduled", "label": "Items scheduled" }]
+                        }
+                    ]
+                },
+                {
+                    "id": "queue",
+                    "label": "Queue",
+                    "blocks": [
+                        { "type": "notice", "id": "preview", "tone": "info", "text": "Each table shows up to 20 items in Teme's queue order. Use the content lists to find a specific item." },
+                        {
+                            "type": "table",
+                            "id": "waiting",
+                            "record": "waiting",
+                            "perPage": 25,
+                            "columns": [
+                                { "id": "title", "label": "Waiting title", "kind": "text" },
+                                { "id": "type", "label": "Content type", "kind": "text" },
+                                { "id": "status", "label": "Status", "kind": "badge" }
+                            ]
+                        },
+                        {
+                            "type": "table",
+                            "id": "upcoming",
+                            "record": "upcoming",
+                            "perPage": 25,
+                            "columns": [
+                                { "id": "title", "label": "Upcoming title", "kind": "text" },
+                                { "id": "type", "label": "Content type", "kind": "text" },
+                                { "id": "publish-at", "label": "Publish time", "kind": "text" }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "log",
+                    "label": "Log",
+                    "blocks": [
+                        {
+                            "type": "table",
+                            "id": "runs",
+                            "record": "run",
+                            "columns": [
+                                { "id": "started", "label": "Started", "kind": "text" },
+                                { "id": "trigger", "label": "Trigger", "kind": "text" },
+                                { "id": "summary", "label": "Result", "kind": "text" },
+                                { "id": "ordering", "label": "Ordering", "kind": "text" }
+                            ],
+                            "rowActions": ["delete"],
+                            "bulkActions": ["delete"]
+                        }
+                    ]
+                }
+            ],
+            "records": [
+                {
+                    "id": "waiting", "label": "Waiting item", "plural": "Waiting items", "titleField": "title",
+                    "sections": [{ "id": "item", "label": "Item", "fields": [{ "key": "title", "type": "text", "label": "Title" }] }]
+                },
+                {
+                    "id": "upcoming", "label": "Upcoming item", "plural": "Upcoming items", "titleField": "title",
+                    "sections": [{ "id": "item", "label": "Item", "fields": [{ "key": "title", "type": "text", "label": "Title" }] }]
+                },
+                {
+                    "id": "run", "label": "Completed run", "plural": "Completed runs", "titleField": "summary",
+                    "sections": [{ "id": "result", "label": "Result", "fields": [{ "key": "summary", "type": "text", "label": "Summary" }] }]
+                }
+            ]
+        },
+        "settingsSections": [
+            { "id": "schedule", "label": "Schedule" },
+            { "id": "queue", "label": "Queue" },
+            { "id": "ordering", "label": "Ordering" },
+            { "id": "automation", "label": "Automation" }
         ],
         "settings": [
             {
                 "key": "post_status",
+                "section": "queue",
                 "type": "select",
                 "label": "Status to schedule from",
                 "description": "Items in this status are the queue. Draft or In review.",
@@ -66,6 +164,7 @@
             },
             {
                 "key": "post_types",
+                "section": "queue",
                 "type": "type",
                 "multiple": true,
                 "label": "Content types to schedule",
@@ -74,6 +173,7 @@
             },
             {
                 "key": "posts_per_day",
+                "section": "schedule",
                 "type": "number",
                 "label": "Posts per day",
                 "description": "How many items go live in each publishing window.",
@@ -83,6 +183,7 @@
             },
             {
                 "key": "pool_size",
+                "section": "queue",
                 "type": "number",
                 "label": "Pool size (most per run)",
                 "description": "The most queued items one run loads, oldest first. A larger pool gives shuffling and ordering more to work with.",
@@ -92,6 +193,7 @@
             },
             {
                 "key": "batch_size",
+                "section": "queue",
                 "type": "number",
                 "label": "Progress batch size",
                 "description": "How many items a run schedules between progress updates on the Jobs screen.",
@@ -101,6 +203,7 @@
             },
             {
                 "key": "start_time",
+                "section": "schedule",
                 "type": "text",
                 "label": "Window opens",
                 "description": "The time of day posts may start going live, in the site's timezone. 5:00 PM or 17:00.",
@@ -110,6 +213,7 @@
             },
             {
                 "key": "end_time",
+                "section": "schedule",
                 "type": "text",
                 "label": "Window closes",
                 "description": "The time of day it ends. Set it earlier than the opening time for an overnight window, such as 10 PM to 2 AM.",
@@ -119,6 +223,7 @@
             },
             {
                 "key": "min_interval",
+                "section": "schedule",
                 "type": "number",
                 "label": "Minimum interval",
                 "description": "The least gap between two posts in Random mode.",
@@ -129,6 +234,7 @@
             },
             {
                 "key": "active_days",
+                "section": "schedule",
                 "type": "multiselect",
                 "label": "Active days",
                 "description": "Posts are only scheduled on these weekdays.",
@@ -145,6 +251,7 @@
             },
             {
                 "key": "scheduling_mode",
+                "section": "schedule",
                 "type": "select",
                 "label": "Scheduling mode",
                 "description": "Random looks most natural but can fall short of the quota. Sequential spaces posts perfectly evenly and always meets it. Hybrid splits the window into equal slots and places each post at a random time inside its slot.",
@@ -153,6 +260,7 @@
             },
             {
                 "key": "safety_buffer",
+                "section": "schedule",
                 "type": "number",
                 "label": "Safety buffer",
                 "description": "Nothing is scheduled sooner than this from now.",
@@ -163,6 +271,7 @@
             },
             {
                 "key": "reorder_queue",
+                "section": "ordering",
                 "type": "boolean",
                 "label": "Reorder the queue before scheduling",
                 "description": "Spaces related items apart instead of letting a series cluster. Runs only when you start a run yourself, never on the automatic schedule. When off, items keep oldest-first order, or the shuffle below.",
@@ -170,6 +279,8 @@
             },
             {
                 "key": "ordering_method",
+                "section": "ordering",
+                "visibleWhen": { "reorder_queue": true },
                 "type": "select",
                 "label": "Ordering method",
                 "description": "PHP ordering is instant, free and needs no service: it groups items by title with the US state removed and spreads each series. AI ordering uses the model chosen for Schedulely in Settings > AI and falls back to PHP if it fails.",
@@ -178,6 +289,8 @@
             },
             {
                 "key": "php_spread",
+                "section": "ordering",
+                "visibleWhen": { "reorder_queue": true },
                 "type": "select",
                 "label": "PHP spacing strategy",
                 "description": "Even distribution spreads each series across the whole queue. Round-robin takes one item per series per pass, and the biggest series can bunch up at the end.",
@@ -186,6 +299,8 @@
             },
             {
                 "key": "timezone_ordering",
+                "section": "ordering",
+                "visibleWhen": { "reorder_queue": true },
                 "type": "boolean",
                 "label": "US timezone-aware ordering",
                 "description": "Publishes each item during its US state's waking hours (7 AM to 11 PM local), found from the title. Needs Random mode.",
@@ -193,6 +308,7 @@
             },
             {
                 "key": "shuffle_queue",
+                "section": "ordering",
                 "type": "boolean",
                 "label": "Shuffle before assigning dates",
                 "description": "Used when reordering is off, and on every automatic run. Randomises which queued items get the next slots instead of oldest-first.",
@@ -200,6 +316,7 @@
             },
             {
                 "key": "auto_schedule",
+                "section": "automation",
                 "type": "boolean",
                 "label": "Schedule automatically",
                 "description": "Runs on its own, on the interval below. Off until you turn it on.",
@@ -207,6 +324,7 @@
             },
             {
                 "key": "auto_interval",
+                "section": "automation",
                 "type": "select",
                 "label": "Automatic run interval",
                 "description": "How often an automatic run happens.",

@@ -15,11 +15,15 @@ declare(strict_types=1);
 namespace KraftySprouts\Schedulely;
 
 use Illuminate\Support\Facades\DB;
+use KraftySprouts\Schedulely\Admin\SchedulelyArea;
+use KraftySprouts\Schedulely\Run\ContentQueue;
 use KraftySprouts\Schedulely\Run\RunJob;
 use KraftySprouts\Schedulely\Run\RunService;
 use KraftySprouts\Schedulely\Status\StatusChecks;
 use KraftySprouts\Schedulely\Storage\RunHistory;
+use KraftySprouts\Schedulely\Time\SiteCalendar;
 use Random\Randomizer;
+use Teme\Contracts\Admin\HasPluginArea;
 use Teme\Contracts\Ai\SiteAi;
 use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentWriter;
@@ -37,7 +41,7 @@ use Teme\Contracts\Status\ChecksStatus;
  *
  * @since 0.1.0
  */
-final class SchedulelyPlugin implements ChecksStatus, Plugin, PluginHasJobs
+final class SchedulelyPlugin implements ChecksStatus, HasPluginArea, Plugin, PluginHasJobs
 {
     /** @since 0.1.0 */
     public function __construct(
@@ -72,6 +76,21 @@ final class SchedulelyPlugin implements ChecksStatus, Plugin, PluginHasJobs
     public function statusChecks(): array
     {
         return (new StatusChecks($this->settings, $this->ai, static fn (): int => time(), $this->site->timeZone()))->statusChecks();
+    }
+
+    /**
+     * Returns the Tools area for Schedulely.
+     *
+     * @since next
+     */
+    public function pluginArea(): SchedulelyArea
+    {
+        return new SchedulelyArea(
+            new ContentQueue($this->reader),
+            new RunHistory(DB::connection()),
+            $this->settings,
+            SiteCalendar::fromName($this->site->timeZone()),
+        );
     }
 
     private function service(): RunService

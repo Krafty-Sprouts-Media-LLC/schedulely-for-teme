@@ -67,7 +67,11 @@ final readonly class StatusChecks implements ChecksStatus
             $options->start, $options->end, $options->minInterval, $options->quota, $calendar->today(($this->clock)()),
         );
 
-        if (! $report->valid || $report->meetsQuota) {
+        if (! $report->valid) {
+            return new StatusNotice('warning', Words::say('Schedulely: check the publishing window. Enter both times, for example 5:00 PM or 17:00.'), true);
+        }
+
+        if ($report->meetsQuota) {
             return null;
         }
 
@@ -82,8 +86,8 @@ final readonly class StatusChecks implements ChecksStatus
     {
         $options = Options::read($this->settings, $this->timezone);
 
-        if ($options->timezoneOrdering && $options->mode !== SchedulingMode::Random) {
-            return new StatusNotice('info', Words::say('Schedulely: US timezone-aware ordering only works in Random mode.'), true);
+        if ($options->reorder && $options->timezoneOrdering && $options->mode !== SchedulingMode::Random) {
+            return new StatusNotice('warning', Words::say('Schedulely: US timezone-aware ordering only works in Random mode.'), true);
         }
 
         return null;

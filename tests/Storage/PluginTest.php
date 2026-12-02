@@ -11,6 +11,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia;
 use Teme\Testing\JobRun;
 use Teme\Testing\Person;
 use Teme\Testing\PluginUnderTest;
@@ -105,4 +107,75 @@ it('finishes with PHP ordering when the site AI task is unavailable', function (
     expect($job->state)->toBe(JobRun::FINISHED)
         ->and($job->message)->toContain('Scheduled 2 of 2');
     $this->assertDatabaseHas('schedulely_runs', ['scheduled' => 2, 'ordered_by' => 'php']);
+});
+
+it('opens the Schedulely area for an editor and displays the live queue and upcoming rows', function (): void {
+    $plugin = enableSchedulely($this);
+    $plugin->changeSettings(['pool_size' => 1, 'shuffle_queue' => false]);
+    $scheduled = $this->draft('Scheduled item');
+    $waiting = $this->draft('Waiting item');
+    expect($plugin->runJob('run', ['action' => 'run-now'])->state)->toBe(JobRun::FINISHED);
+
+    Auth::loginUsingId($this->person('editor')->id);
+
+    $this->get(route('plugins.area.show', ['code' => 'schedulely', 'page' => 'queue']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('parent.title', 'Tools')
+            ->loadDeferredProps(['block_waiting', 'block_upcoming'], fn (AssertableInertia $reload) => $reload
+                ->where('block_waiting.rows.0.id', $waiting->id)
+                ->where('block_upcoming.rows.0.id', $scheduled->id)));
+});
+
+it('does not open the Schedulely area for an author', function (): void {
+    enableSchedulely($this);
+    Auth::loginUsingId($this->person('author')->id);
+
+    $this->get(route('plugins.area.show', ['code' => 'schedulely']))->assertForbidden();
+});
+
+it('lets an editor run Schedulely from Overview and manage the completed-run log', function (): void {
+    $plugin = enableSchedulely($this);
+    $plugin->changeSettings(['scheduling_mode' => 'sequential', 'posts_per_day' => 1]);
+    $draft = $this->draft('Waiting for the editor');
+    $editor = $this->person('editor');
+    $author = $this->person('author');
+    Auth::loginUsingId($editor->id);
+
+    $overview = route('plugins.area.show', ['code' => 'schedulely']);
+    $this->from($overview)->post(route('plugins.area.action', ['code' => 'schedulely', 'action' => 'run-now']))
+        ->assertRedirect($overview);
+    $this->assertDatabaseHas('contents', ['id' => $draft->id, 'status' => 'scheduled']);
+
+    $this->get($overview)->assertInertia(fn (AssertableInertia $page) => $page
+        ->loadDeferredProps(['block_summary', 'block_activity', 'counts'], fn (AssertableInertia $reload) => $reload
+            ->where('block_summary.items.0.value', 0)
+            ->where('block_summary.items.1.value', 1)
+            ->where('block_summary.items.5.value', 1)
+            ->where('block_activity.failed', null)
+            ->where('counts.log', 1)));
+
+    $runId = (string) DB::table('schedulely_runs')->value('id');
+    $this->get(route('plugins.area.show', ['code' => 'schedulely', 'page' => 'log']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->loadDeferredProps('block_runs', fn (AssertableInertia $reload) => $reload
+                ->where('block_runs.rows.0.id', $runId)
+                ->where('block_runs.rows.0.cells.trigger.value', 'Run now')));
+
+    $delete = route('plugins.area.act', ['code' => 'schedulely', 'record' => 'run']);
+    $input = ['action' => 'delete', 'ids' => [$runId], 'confirmed' => true];
+    Auth::loginUsingId($author->id);
+    $this->post($delete, $input)->assertForbidden();
+    $this->assertDatabaseHas('schedulely_runs', ['id' => $runId]);
+
+    Auth::loginUsingId($editor->id);
+    $this->post($delete, $input)->assertRedirect();
+    $this->assertDatabaseMissing('schedulely_runs', ['id' => $runId]);
+    $this->assertDatabaseHas('contents', ['id' => $draft->id, 'status' => 'scheduled']);
+});
+
+it('keeps ordering settings hidden and unvalidated when the reorder switch is off', function (): void {
+    $plugin = enableSchedulely($this);
+
+    $plugin->changeSettings(['reorder_queue' => false, 'php_spread' => 'invalid-while-hidden']);
+    expect($plugin->runJob('run')->state)->toBe(JobRun::FINISHED);
 });

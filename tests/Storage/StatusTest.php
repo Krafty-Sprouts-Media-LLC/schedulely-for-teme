@@ -63,9 +63,9 @@ it('warns when the window cannot hold the daily quota, and says what would fix i
 });
 
 it('says timezone ordering needs Random mode', function (): void {
-    $found = notices(['timezone_ordering' => true, 'scheduling_mode' => 'hybrid']);
+    $found = notices(['reorder_queue' => true, 'timezone_ordering' => true, 'scheduling_mode' => 'hybrid']);
 
-    expect($found)->toHaveCount(1)->and($found[0]->level)->toBe('info')->and($found[0]->message)->toContain('Random');
+    expect($found)->toHaveCount(1)->and($found[0]->level)->toBe('warning')->and($found[0]->message)->toContain('Random');
 });
 
 it('uses the AI standing sentence when the ordering task is unavailable', function (): void {
