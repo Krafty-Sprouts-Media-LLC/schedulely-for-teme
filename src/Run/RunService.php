@@ -32,7 +32,6 @@ use KraftySprouts\Schedulely\Time\PublishingWindow;
 use KraftySprouts\Schedulely\Time\SiteCalendar;
 use Random\Randomizer;
 use Teme\Contracts\Ai\SiteAi;
-use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Content\ItemRef;
 use Teme\Contracts\Jobs\JobFailed;
@@ -57,7 +56,7 @@ final readonly class RunService
     public function __construct(
         private SettingsReader $settings,
         private ContentWriter $writer,
-        private ContentReader $reader,
+        private ContentQueue $queue,
         private SiteAi $ai,
         private RunHistory $history,
         private Closure $clock,
@@ -97,16 +96,15 @@ final readonly class RunService
             throw JobFailed::permanently(Words::say('Check the publishing window: enter both times, for example 5:00 PM or 17:00.'));
         }
 
-        $queue = new ContentQueue($this->reader);
         $items = [];
         $limit = $preview ? min(self::PREVIEW_LIMIT, $options->poolSize) : $options->poolSize;
-        foreach ($queue->items($options->status, $options->types, $personId, $limit) as $queued) {
+        foreach ($this->queue->waiting($options->status, $options->types, $personId, $limit) as $queued) {
             $items[] = $queued->item;
         }
 
         $times = [];
         if ($items !== []) {
-            foreach ($queue->items('scheduled', $options->types, $personId) as $scheduled) {
+            foreach ($this->queue->scheduled($options->types, $personId) as $scheduled) {
                 if ($scheduled->scheduledFor !== null) {
                     $times[] = $scheduled->scheduledFor->getTimestamp();
                 }

@@ -1,5 +1,7 @@
 # Report: Schedulely ported to TemeCMS
 
+> **History.** This is the report on the first prototype (November 2026). Its limits, settings and steps no longer apply: see [README.md](README.md), [FEATURES.md](FEATURES.md) and [CHANGELOG.md](CHANGELOG.md).
+
 `krafty-sprouts/schedulely` 0.1.0, built from the WordPress plugin Schedulely 1.8.15 (read only) using only Teme's handbook, generated references and `teme/contracts`. Author: Krafty Sprouts Media, LLC. Developed against `C:\Users\kings\Downloads\Projects\teme-plugins\teme-dev` (Teme `main` at 0.8.0-alpha.1 plus two documentation commits).
 
 Nothing dangerous or irreversible came up, so the run never had to stop. Nothing outside the new folder was deleted; the WordPress plugin and teme-dev's code were not changed; no real key, password or site was touched.

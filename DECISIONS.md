@@ -8,7 +8,7 @@ Design decisions for Schedulely. Prototype history is retained where it explains
 
 **D3. `TEME_PLUGIN_PATHS`** has the absolute path of this folder appended after the two existing entries, comma separated. No other line of the site's `.env` was changed; in particular `TEME_VERSION` stays (see FINDINGS H2).
 
-**D4. Require Teme `^1.9` and `teme/contracts` `^1.9`.** The rebuild is tested on Teme 1.9.1 and contracts 1.9.0.
+**D4. Require `^1.25`, for both `requires.teme` and `teme/contracts`.** From Teme 2.0.0 the plugin kit has its own version, and Teme accepts a plugin whose range matches either one. 1.25 is the kit that lets a table leave out Add. Tested on Teme 2.2.0.
 
 **D5. Plugin identity.** Composer name and manifest `name`: `krafty-sprouts/schedulely`; `code`: `schedulely`; `author`: `Krafty Sprouts Media, LLC`; PHP namespace `KraftySprouts\Schedulely`; settings group `plugin.schedulely`; tables `schedulely_*`; the license stays GPL-2.0-or-later like the WordPress plugin.
 
@@ -22,13 +22,13 @@ Design decisions for Schedulely. Prototype history is retained where it explains
 
 **D11. Slot-based and random placement keep WordPress's exact rules**, including its quirks: Sequential/Hybrid ignore the minimum interval; a failed slot counts toward the day's quota so the day advances; the safety buffer is applied to the start of the usable span.
 
-**D12. Scheduling safety buffer and pool size remain Schedulely settings.** Provider options belong to the site?s AI connection.
+**D12. Scheduling safety buffer and pool size remain Schedulely settings.** Provider options belong to the site’s AI connection.
 
 **D13. AI ordering uses SiteAi.** Only numbered title-derived slugs are sent, in a fenced input. Model choice, access and usage live in Teme.
 
 **D14. Run now uses Teme's native action.** The action and schedule queue the same job; only the action can use AI or PHP series ordering.
 
-**D15. Automatic runs use Teme's schedule switch and interval.** Schedulely offers hour, day or week, with daily as the default.
+**D15. Automatic runs use Teme's schedule switch and interval.** Schedulely offers one, six or twelve hours, a day or a week, with daily as the default.
 
 **D16. Teme owns the queue.** Reading it on each run finds drafts and scheduled items from before enablement. Schedulely applies the selected status and types.
 
@@ -36,11 +36,11 @@ Design decisions for Schedulely. Prototype history is retained where it explains
 
 **D18. ContentWriter owns scheduling writes.** Schedulely reads scheduled items at the start of each run and keeps newly assigned times in memory for that run.
 
-**D19. AI ordering sends numbers, not IDs.** Numbered lines keep the answer short. Above the output token budget, Schedulely orders in PHP.
+**D19. AI ordering sends numbers, not IDs.** Numbered lines keep the answer short. The answer's limit grows with the queue, several times what the numbers need, up to the 64,000 tokens Teme allows, so a valid order is never cut short even for the largest pool. It isn't set to 64,000 for every request, because Teme passes the limit to the model as it is and a smaller model refuses one above its own.
 
 **D20. Automatic runs use Teme notices.** The starter receives inbox notices by default and can opt into email. Manual action results use the core job summary.
 
-**D21. Author rotation is deferred.** All queue reads and writes use `JobContext::personId()`; a multi-person setting is still needed for author selection (Teme #858).
+**D21. Author rotation is deferred.** All queue reads and writes use `JobContext::personId()`; Teme #858 has since added the multi-person setting, so it can be built now.
 
 **D22. Formatting.** `pint.json` is Teme's own Pint configuration with two rules turned off, `phpdoc_no_package` and `blank_line_after_opening_tag`, because they would strip the file header the project owner asked for. PHPStan runs at level 6 with no errors. Both run with the development site's binaries.
 
@@ -49,3 +49,7 @@ Design decisions for Schedulely. Prototype history is retained where it explains
 **D25 (22 November). Docs updated, code not ported to the new sockets.** Teme's `main` moved to 1.0.0 while this work sat, and its handbook now documents most of what the port had to work around. The request was to update the docs, record where I stopped, and push, so that is what was done: the test fakes were repaired for the new contract methods (the suite broke on `OutboundHttp::postForm`, `ContentWriter::linkTranslations`, `JobContext::personId()` and `QueueOptions`; 228 tests pass again), the notes say what the new handbook claims, and the redesign is listed as the next round instead of being started unasked. The code still runs on the old workarounds and enables on the dev site.
 
 **D24. The plugin is left enabled on the development site** with its tables, as the other two plugins are. Disabling it and `teme:plugins:remove-data` undo it fully.
+
+**D26 (23 December). What a visitor sent is never scheduled.** With **In review** as the source status, items sent through a public form (`ItemRef::$submission`) would have been published without anyone reading them. A run skips them; a person can still schedule one by hand. The Waiting count and the Queue preview include them, because Teme's counter can't leave them out.
+
+**D27 (23 December). A retry keeps the item's waking hours.** WordPress retries a failed Random write anywhere in the window, even with US timezone-aware ordering on. That contradicts the setting, so the port doesn't copy it.

@@ -9,14 +9,15 @@
   (see FINDINGS.md, H9), so the scheduling run itself is not exercised here.
 
  .PARAMETER Site
-  The folder of the Teme development site. Defaults to ..\teme-dev beside this plugin.
+  The folder of the Teme development site.
  .PARAMETER AdminEmail
   The administrator account the plugin's scheduled jobs will act for.
 #>
 param(
     [Parameter(Mandatory)]
     [string] $AdminEmail,
-    [string] $Site = (Join-Path $PSScriptRoot '..\..\teme-dev')
+    [Parameter(Mandatory)]
+    [string] $Site
 )
 
 $ErrorActionPreference = 'Stop'

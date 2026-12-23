@@ -2,9 +2,9 @@
 
 Schedulely assigns publish times to drafts or items in review using your daily quota, publishing window, and active weekdays. It supports Random, Sequential, and Hybrid placement, with optional ordering to space related items apart.
 
-## Install on Teme 1.9
+## Install
 
-Schedulely was tested on Teme **1.9.1**. Once Teme has discovered the package, enable it from your Teme checkout:
+Schedulely needs plugin kit 1.25, which comes with Teme **2.1.0** and later. It was tested on Teme 2.2.0. Once Teme has discovered the package, enable it from your Teme checkout:
 
 ```sh
 php artisan teme:plugins:enable krafty-sprouts/schedulely --agree --as=admin@example.com
@@ -18,7 +18,7 @@ This rebuild has one fresh migration. If you enabled the unreleased prototype on
 
 Open **Tools → Schedulely** for the overview, waiting and scheduled previews, the completed-run log, and Settings. An editor can run or preview scheduling from Overview. **Preview publish times** proposes up to five times in queue order and reports them under **Tools → Jobs**, without reserving slots or using AI.
 
-Automatic scheduling starts off. Enable it in Schedulely's settings and choose hourly, daily, or weekly. Automatic run notices go to the enabling administrator's inbox by default; they can opt into email in **Account → Notifications**.
+Automatic scheduling starts off. Enable it in Schedulely's settings and choose every hour, 6 hours, 12 hours, day, or week. Automatic run notices go to the enabling administrator's inbox by default; they can opt into email in **Account → Notifications**.
 
 If you choose AI ordering, configure a model for **Order the queue** in **Settings → AI**. A manual run sends only numbered, title-derived slugs. Schedulely falls back to PHP ordering when the task is unavailable.
 

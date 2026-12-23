@@ -12,8 +12,12 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Inertia\Testing\AssertableInertia;
+use PHPUnit\Framework\AssertionFailedError;
+use Teme\Contracts\Settings\SettingsReader;
 use Teme\Testing\JobRun;
 use Teme\Testing\Person;
 use Teme\Testing\PluginUnderTest;
@@ -32,7 +36,15 @@ function enableSchedulely(TemeTestCase $site, ?Person $admin = null): PluginUnde
     return $plugin;
 }
 
-it('enables Schedulely and runs its scheduling job on Teme 1.9.1', function (): void {
+/** @param  array<string, mixed>  $values  put in the database as an older version left them */
+function storeSchedulelySettings(array $values): void
+{
+    DB::table('settings')->updateOrInsert(['group_key' => 'plugin.schedulely'], ['overrides' => json_encode($values)]);
+    Cache::flush();
+    app()->forgetScopedInstances();
+}
+
+it('enables Schedulely and runs its scheduling job on Teme', function (): void {
     $admin = $this->person('administrator');
     $plugin = enableSchedulely($this, $admin);
 
@@ -75,9 +87,9 @@ it('switches the native schedule on and follows the selected interval', function
     $this->assertDatabaseHas('inbox_items', ['kind' => 'plugin-schedulely.run-finished', 'user_id' => $admin->id]);
 });
 
-it('fails permanently when the publishing time cannot be read', function (): void {
+it('fails permanently when a stored publishing time cannot be read', function (): void {
     $plugin = enableSchedulely($this);
-    $plugin->changeSettings(['start_time' => 'dinner']);
+    storeSchedulelySettings(['start_time' => 'dinner']);
     $draft = $this->draft('Waiting for a valid time');
 
     $job = $plugin->runJob('run', ['action' => 'run-now']);
@@ -85,6 +97,86 @@ it('fails permanently when the publishing time cannot be read', function (): voi
     expect($job->state)->toBe(JobRun::FAILED)
         ->and($job->message)->toContain('publishing window');
     $this->assertDatabaseHas('contents', ['id' => $draft->id, 'status' => 'draft']);
+});
+
+it('still reads a window saved as text before the time picker', function (): void {
+    $plugin = enableSchedulely($this);
+    storeSchedulelySettings(['start_time' => '1:00 AM', 'end_time' => '2:00 AM', 'scheduling_mode' => 'sequential']);
+    $draft = $this->draft('Placed in the saved window');
+
+    expect($plugin->runJob('run')->state)->toBe(JobRun::FINISHED);
+    $at = new DateTimeImmutable((string) DB::table('contents')->where('id', $draft->id)->value('scheduled_for'));
+    $zone = new DateTimeZone(app(SettingsReader::class)->string('general', 'timezone'));
+    expect($at->setTimezone($zone)->format('H'))->toBe('01');
+});
+
+it('takes times from the picker and refuses anything else', function (): void {
+    $plugin = enableSchedulely($this);
+    $plugin->changeSettings(['start_time' => '09:00', 'end_time' => '17:30', 'auto_interval' => 'twelve-hours']);
+
+    expect(fn () => $plugin->changeSettings(['start_time' => 'dinner']))->toThrow(AssertionFailedError::class)
+        ->and(fn () => $plugin->changeSettings(['start_time' => '']))->toThrow(AssertionFailedError::class);
+});
+
+it('never schedules what a visitor sent in', function (): void {
+    $plugin = enableSchedulely($this);
+    $plugin->changeSettings(['post_status' => 'review']);
+    $sent = $this->draft('Sent by a visitor');
+    $ours = $this->draft('Written by the team');
+    DB::table('contents')->whereIn('id', [$sent->id, $ours->id])->update(['status' => 'review']);
+    DB::table('contents')->where('id', $sent->id)->update(['submitted_via' => 'some-form']);
+
+    expect($plugin->runJob('run', ['action' => 'run-now'])->message)->toContain('Scheduled 1 of 1');
+    $this->assertDatabaseHas('contents', ['id' => $sent->id, 'status' => 'review']);
+    $this->assertDatabaseHas('contents', ['id' => $ours->id, 'status' => 'scheduled']);
+});
+
+it('counts the whole schedule and lists the next to publish first', function (): void {
+    $admin = $this->person('administrator');
+    $plugin = enableSchedulely($this, $admin);
+    Auth::loginUsingId($admin->id);
+    $soonLast = [];
+    foreach (range(1, 60) as $i) {
+        $soonLast[] = $this->draft("Item {$i}")->id;
+    }
+    // The oldest item publishes last, so the order can't be the queue's own.
+    foreach ($soonLast as $i => $id) {
+        DB::table('contents')->where('id', $id)->update(['status' => 'scheduled', 'scheduled_for' => now()->addDays(60 - $i)]);
+    }
+    $this->draft('Waiting');
+
+    $figures = collect($plugin->area()->figures('overview', 'schedule-ahead'));
+    expect(json_encode($figures))->toContain('60')->toContain(now()->addDays(60)->setTimezone(app(SettingsReader::class)->string('general', 'timezone'))->format('Y-m-d'));
+
+    $rows = $plugin->area()->rows('upcoming');
+    expect(json_encode($rows))->toContain($soonLast[59])->not->toContain($soonLast[0]);
+});
+
+it('labels the chart by the unit of the chosen period', function (string $period, string $label, int $bars): void {
+    $admin = $this->person('administrator');
+    $plugin = enableSchedulely($this, $admin);
+    $this->draft('Counted');
+    expect($plugin->runJob('run')->state)->toBe(JobRun::FINISHED);
+    Auth::loginUsingId($admin->id);
+
+    $this->get(route('plugins.area.show', ['code' => 'schedulely', 'period' => $period]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps(['block_activity'], fn (AssertableInertia $reload) => $reload
+            ->where('block_activity.labels', fn ($labels): bool => count($labels) >= $bars && preg_match($label, (string) $labels[0]) === 1)
+            ->where('block_activity.series', fn ($series): bool => str_contains(json_encode($series), '1'))));
+})->with([
+    ['today', '/^\d{4}-\d\d-\d\d \d\d:00$/', 23],
+    ['last_30_days', '/^\d{4}-\d\d-\d\d$/', 30],
+    ['last_12_months', '/^\d{4}-\d\d$/', 12],
+]);
+
+it('offers no Add button where nothing can be added', function (): void {
+    $admin = $this->person('administrator');
+    enableSchedulely($this, $admin);
+    Auth::loginUsingId($admin->id);
+
+    foreach (['waiting', 'upcoming', 'run'] as $record) {
+        $this->get(route('plugins.area.new', ['code' => 'schedulely', 'record' => $record]))->assertNotFound();
+    }
 });
 
 it('schedules a draft when a manager clicks the Run now action', function (): void {
@@ -118,6 +210,7 @@ it('opens the Schedulely area for an editor and displays the live queue and upco
     expect($plugin->runJob('run', ['action' => 'run-now'])->state)->toBe(JobRun::FINISHED);
 
     Auth::loginUsingId($this->person('editor')->id);
+    Exceptions::fake();
 
     $this->get(route('plugins.area.show', ['code' => 'schedulely', 'page' => 'queue']))
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -125,6 +218,9 @@ it('opens the Schedulely area for an editor and displays the live queue and upco
             ->loadDeferredProps(['block_waiting', 'block_upcoming'], fn (AssertableInertia $reload) => $reload
                 ->where('block_waiting.rows.0.id', $waiting->id)
                 ->where('block_upcoming.rows.0.id', $scheduled->id)));
+
+    // Teme reports an answer it had to correct, such as a cell for a column not declared.
+    Exceptions::assertNothingReported();
 });
 
 it('does not open the Schedulely area for an author', function (): void {
@@ -148,10 +244,10 @@ it('lets an editor run Schedulely from Overview and manage the completed-run log
     $this->assertDatabaseHas('contents', ['id' => $draft->id, 'status' => 'scheduled']);
 
     $this->get($overview)->assertInertia(fn (AssertableInertia $page) => $page
-        ->loadDeferredProps(['block_summary', 'block_activity', 'counts'], fn (AssertableInertia $reload) => $reload
+        ->loadDeferredProps(['block_summary', 'block_schedule-ahead', 'block_activity', 'counts'], fn (AssertableInertia $reload) => $reload
             ->where('block_summary.items.0.value', 0)
-            ->where('block_summary.items.1.value', 1)
-            ->where('block_summary.items.5.value', 1)
+            ->where('block_schedule-ahead.items.0.value', 1)
+            ->where('block_summary.items.2.value', 1)
             ->where('block_activity.failed', null)
             ->where('counts.log', 1)));
 

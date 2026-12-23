@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace KraftySprouts\Schedulely\Ordering;
 
+use Illuminate\Support\Str;
+
 /**
  * "best-pizza-in-texas" and "best-pizza-in-ohio" share the stem "best pizza in".
  * Teme tells a plugin an item's title, not its slug, so the slug is made from the
@@ -44,14 +46,17 @@ final class SeriesStem
 
     /**
      * A URL-style slug for a title: lower-case letters and digits joined by hyphens.
+     * A title in a script with no Latin spelling keeps its own letters, so two such
+     * titles are never taken for one series.
      *
      * @since 0.1.0
      */
     public static function slugify(string $title): string
     {
-        $ascii = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $title);
-        $text = strtolower($ascii === false ? $title : $ascii);
+        $slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower(Str::ascii($title))), '-');
 
-        return trim((string) preg_replace('/[^a-z0-9]+/', '-', $text), '-');
+        return preg_match('/[a-z]/', $slug) === 1
+            ? $slug
+            : trim((string) preg_replace('/[^\p{L}\p{N}]+/u', '-', mb_strtolower($title)), '-');
     }
 }

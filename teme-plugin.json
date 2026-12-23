@@ -6,7 +6,7 @@
     "description": "Spreads queued drafts across future publishing windows, with daily quotas, minimum intervals, active weekdays and optional queue ordering. Sends a series' titles, never article text, to the model the site chooses, and only if you turn AI ordering on.",
     "version": "0.1.0",
     "requires": {
-        "teme": "^1.9"
+        "teme": "^1.25"
     },
     "plugin": "KraftySprouts\\Schedulely\\SchedulelyPlugin",
     "author": "Krafty Sprouts Media, LLC",
@@ -31,12 +31,12 @@
                 "description": "Spaces related items apart using their titles.",
                 "needs": ["text", "structured-output"],
                 "sends": "draft",
-                "maxOutputTokens": 8000
+                "maxOutputTokens": 64000
             }
         ],
         "notices": [
-            { "id": "run_finished", "label": "Schedulely?s automatic run finished", "audience": "starter", "channels": ["mail", "inbox"], "defaults": ["inbox"] },
-            { "id": "run_failed", "label": "Schedulely?s automatic run failed", "audience": "starter", "channels": ["mail", "inbox"], "defaults": ["inbox"] }
+            { "id": "run_finished", "label": "Schedulely’s automatic run finished", "audience": "starter", "channels": ["mail", "inbox"], "defaults": ["inbox"] },
+            { "id": "run_failed", "label": "Schedulely’s automatic run failed", "audience": "starter", "channels": ["mail", "inbox"], "defaults": ["inbox"] }
         ],
         "actions": [
             {
@@ -72,12 +72,18 @@
                             "id": "summary",
                             "items": [
                                 { "id": "queued", "label": "Waiting now", "format": "number" },
-                                { "id": "scheduled-ahead", "label": "Scheduled ahead", "format": "number" },
-                                { "id": "scheduled-today", "label": "Scheduled for today", "format": "number" },
-                                { "id": "furthest", "label": "Furthest publish date", "format": "text" },
                                 { "id": "capacity", "label": "Daily capacity / quota", "format": "text" },
                                 { "id": "last-scheduled", "label": "Scheduled in last run", "format": "number" },
                                 { "id": "last-failed", "label": "Failures in last run", "format": "number" }
+                            ]
+                        },
+                        {
+                            "type": "figures",
+                            "id": "schedule-ahead",
+                            "items": [
+                                { "id": "scheduled-ahead", "label": "Scheduled ahead", "format": "number" },
+                                { "id": "scheduled-today", "label": "Scheduled for today", "format": "number" },
+                                { "id": "furthest", "label": "Furthest publish date", "format": "text" }
                             ]
                         },
                         {
@@ -93,11 +99,12 @@
                     "id": "queue",
                     "label": "Queue",
                     "blocks": [
-                        { "type": "notice", "id": "preview", "tone": "info", "text": "Each table shows up to 20 items in Teme's queue order. Use the content lists to find a specific item." },
+                        { "type": "notice", "id": "preview", "tone": "info", "text": "Each table shows up to 20 items: the longest waiting, and the next to publish. Use the content lists to find a specific item." },
                         {
                             "type": "table",
                             "id": "waiting",
                             "record": "waiting",
+                            "add": false,
                             "perPage": 25,
                             "columns": [
                                 { "id": "title", "label": "Waiting title", "kind": "text" },
@@ -109,6 +116,7 @@
                             "type": "table",
                             "id": "upcoming",
                             "record": "upcoming",
+                            "add": false,
                             "perPage": 25,
                             "columns": [
                                 { "id": "title", "label": "Upcoming title", "kind": "text" },
@@ -126,6 +134,7 @@
                             "type": "table",
                             "id": "runs",
                             "record": "run",
+                            "add": false,
                             "columns": [
                                 { "id": "started", "label": "Started", "kind": "text" },
                                 { "id": "trigger", "label": "Trigger", "kind": "text" },
@@ -154,7 +163,7 @@
             ]
         },
         "homePanels": [
-            { "id": "schedulely", "title": "Schedulely", "size": "large", "page": "overview", "blocks": ["summary"] }
+            { "id": "schedulely", "title": "Schedulely", "size": "large", "page": "overview", "blocks": ["summary", "schedule-ahead"] }
         ],
         "settingsSections": [
             { "id": "schedule", "label": "Schedule" },
@@ -214,22 +223,20 @@
             {
                 "key": "start_time",
                 "section": "schedule",
-                "type": "text",
+                "type": "time",
                 "label": "Window opens",
-                "description": "The time of day posts may start going live, in the site's timezone. 5:00 PM or 17:00.",
-                "default": "5:00 PM",
-                "maxLength": 12,
-                "example": "5:00 PM"
+                "description": "The time of day posts may start going live, in the site's timezone.",
+                "default": "17:00",
+                "required": true
             },
             {
                 "key": "end_time",
                 "section": "schedule",
-                "type": "text",
+                "type": "time",
                 "label": "Window closes",
                 "description": "The time of day it ends. Set it earlier than the opening time for an overnight window, such as 10 PM to 2 AM.",
-                "default": "11:00 PM",
-                "maxLength": 12,
-                "example": "11:00 PM"
+                "default": "23:00",
+                "required": true
             },
             {
                 "key": "min_interval",
@@ -339,7 +346,7 @@
                 "label": "Automatic run interval",
                 "description": "How often an automatic run happens.",
                 "default": "day",
-                "options": { "hour": "Every hour", "day": "Every day", "week": "Every week" }
+                "options": { "hour": "Every hour", "six-hours": "Every 6 hours", "twelve-hours": "Every 12 hours", "day": "Every day", "week": "Every week" }
             }
         ]
     }

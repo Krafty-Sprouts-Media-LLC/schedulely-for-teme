@@ -28,6 +28,7 @@ use Teme\Contracts\Admin\HasPluginArea;
 use Teme\Contracts\Ai\SiteAi;
 use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentWriter;
+use Teme\Contracts\Content\QueueCounter;
 use Teme\Contracts\Hooks\Hooks;
 use Teme\Contracts\Jobs\PluginHasJobs;
 use Teme\Contracts\Notices\Notices;
@@ -49,6 +50,7 @@ final class SchedulelyPlugin implements ChecksStatus, HasPluginArea, Plugin, Plu
         private readonly SettingsReader $settings,
         private readonly ContentWriter $writer,
         private readonly ContentReader $reader,
+        private readonly QueueCounter $counter,
         private readonly SiteAi $ai,
         private readonly SiteInfo $site,
         private readonly Notices $notices,
@@ -92,15 +94,20 @@ final class SchedulelyPlugin implements ChecksStatus, HasPluginArea, Plugin, Plu
     public function pluginArea(): SchedulelyArea
     {
         return new SchedulelyArea(
-            new ContentQueue($this->reader),
+            $this->queue(),
             new RunHistory(DB::connection()),
             $this->settings,
             SiteCalendar::fromName($this->site->timeZone()),
         );
     }
 
+    private function queue(): ContentQueue
+    {
+        return new ContentQueue($this->reader, $this->counter);
+    }
+
     private function service(): RunService
     {
-        return new RunService($this->settings, $this->writer, $this->reader, $this->ai, new RunHistory(DB::connection()), static fn (): int => time(), new Randomizer, $this->site->timeZone());
+        return new RunService($this->settings, $this->writer, $this->queue(), $this->ai, new RunHistory(DB::connection()), static fn (): int => time(), new Randomizer, $this->site->timeZone());
     }
 }

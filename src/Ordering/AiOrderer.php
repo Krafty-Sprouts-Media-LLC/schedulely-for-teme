@@ -28,7 +28,14 @@ final readonly class AiOrderer
 {
     public const string TASK = 'order-queue';
 
-    private const int MAX_OUTPUT_TOKENS = 8000;
+    /** What the manifest lets one answer hold, and the most Teme takes. */
+    private const int MAX_OUTPUT_TOKENS = 64_000;
+
+    /** Room for the JSON around the numbers, whatever the queue's size. */
+    private const int BASE_OUTPUT_TOKENS = 2_000;
+
+    /** Several times what a number and its separator take, so a valid answer is never cut short. */
+    private const int TOKENS_PER_ITEM = 12;
 
     private const array SCHEMA = [
         'type' => 'object',
@@ -69,13 +76,6 @@ final readonly class AiOrderer
             return [];
         }
 
-        // Allow for each number, its separator and the enclosing JSON.
-        $maxOutputTokens = count($items) * 4 + 16;
-
-        if ($maxOutputTokens > self::MAX_OUTPUT_TOKENS) {
-            throw new AiRefused('too-many-tokens', Words::say('This queue is too large to order in a single AI request.'));
-        }
-
         $numbered = [];
         $lines = [];
         foreach ($items as $index => $item) {
@@ -89,8 +89,8 @@ final readonly class AiOrderer
             self::SYSTEM,
             ['items' => implode("\n", $lines)],
             self::SCHEMA,
-            $maxOutputTokens,
-            timeoutSeconds: 300,
+            min(self::MAX_OUTPUT_TOKENS, self::BASE_OUTPUT_TOKENS + count($items) * self::TOKENS_PER_ITEM),
+            timeoutSeconds: AiAsk::MOST_LONG_SECONDS,
         ), $this->personId);
 
         $numbers = $answer->data['ordered_ids'] ?? [];

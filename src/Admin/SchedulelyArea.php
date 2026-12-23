@@ -22,6 +22,7 @@ use KraftySprouts\Schedulely\Support\Words;
 use KraftySprouts\Schedulely\Time\SiteCalendar;
 use stdClass;
 use Teme\Contracts\Admin\AreaContext;
+use Teme\Contracts\Admin\AreaPeriod;
 use Teme\Contracts\Admin\Chart;
 use Teme\Contracts\Admin\Figure;
 use Teme\Contracts\Admin\HasAreaCounts;
@@ -45,8 +46,6 @@ final readonly class SchedulelyArea implements HasAreaCounts, PluginArea
 {
     private const int PREVIEW_ROWS = 20;
 
-    private const int FIGURE_ROWS = 50;
-
     /** @since next */
     public function __construct(
         private ContentQueue $queue,
@@ -58,13 +57,18 @@ final readonly class SchedulelyArea implements HasAreaCounts, PluginArea
     /** @return array<string, Figure> */
     public function figures(string $page, string $block, AreaContext $context): array
     {
+        // Two blocks, because Teme gives each its own 250 ms.
+        return $block === 'schedule-ahead' ? $this->scheduleFigures($context) : $this->queueFigures($context);
+    }
+
+    /** @return array<string, Figure> */
+    private function queueFigures(AreaContext $context): array
+    {
         $options = $this->options();
-        $now = time();
-        $today = $this->calendar->today($now);
         $capacity = (new Capacity($this->calendar, $options->mode))->calculate(
-            $options->start, $options->end, $options->minInterval, $options->quota, $today,
+            $options->start, $options->end, $options->minInterval, $options->quota, $this->calendar->today(time()),
         );
-        $figures = [];
+        $figures = ['queued' => Figure::number($this->queue->count($options->status, $options->types, $context->personId))];
 
         if ($capacity->valid) {
             $figures['capacity'] = Figure::text($capacity->capacity.' / '.$capacity->desiredQuota);
@@ -76,49 +80,31 @@ final readonly class SchedulelyArea implements HasAreaCounts, PluginArea
             $figures['last-failed'] = Figure::number((int) $lastRun->failed);
         }
 
-        $waiting = $this->preview($options->status, $options, $context, self::FIGURE_ROWS);
-        if ($waiting !== null && $waiting->next === null) {
-            $figures['queued'] = Figure::number(count($waiting->items));
-        }
-
-        $scheduled = $this->preview('scheduled', $options, $context, self::FIGURE_ROWS);
-
-        return $figures + $this->scheduledFigures($scheduled, $today, $now);
+        return $figures;
     }
 
     /** @return array<string, Figure> */
-    private function scheduledFigures(?QueuePage $page, string $today, int $now): array
+    private function scheduleFigures(AreaContext $context): array
     {
-        if ($page === null || $page->next !== null) {
-            return [];
-        }
+        $options = $this->options();
+        $now = time();
+        $ahead = $this->queue->ahead($options->types, $context->personId, $now, $options->quota);
+        $today = $this->queue->count('scheduled', $options->types, $context->personId, ...$this->dayBounds($this->calendar->today($now)));
+        $figures = ['scheduled-ahead' => Figure::number($ahead['count']), 'scheduled-today' => Figure::number($today)];
 
-        $todayCount = 0;
-        $aheadCount = 0;
-        $furthest = null;
-
-        foreach ($page->items as $entry) {
-            $publishAt = $entry->scheduledFor?->getTimestamp();
-            if ($publishAt === null) {
-                continue;
-            }
-
-            if ($this->calendar->today($publishAt) === $today) {
-                $todayCount++;
-            }
-
-            if ($publishAt >= $now) {
-                $aheadCount++;
-                $furthest = max($furthest ?? $publishAt, $publishAt);
-            }
-        }
-
-        $figures = ['scheduled-today' => Figure::number($todayCount), 'scheduled-ahead' => Figure::number($aheadCount)];
-        if ($furthest !== null) {
-            $figures['furthest'] = Figure::text($this->calendar->today($furthest));
+        if ($ahead['furthest'] !== null) {
+            $figures['furthest'] = Figure::text($this->calendar->today($ahead['furthest']));
         }
 
         return $figures;
+    }
+
+    /** @return array{0: int, 1: int} the date's first and last second on the site's calendar */
+    private function dayBounds(string $date): array
+    {
+        $day = new DateTimeImmutable($date, $this->calendar->timezone());
+
+        return [$day->getTimestamp(), $day->modify('+1 day')->getTimestamp() - 1];
     }
 
     /** @since next */
@@ -131,31 +117,51 @@ final readonly class SchedulelyArea implements HasAreaCounts, PluginArea
         $zone = $this->calendar->timezone();
         $start = new DateTimeImmutable($context->period->start, $zone);
         $end = new DateTimeImmutable($context->period->end, $zone)->modify('+1 day');
-        $totals = $this->history->totalsByDay($start->getTimestamp(), $end->getTimestamp(), $zone->getName());
-        $labels = [];
-        $values = [];
-
-        for ($day = $start; $day < $end && count($labels) < Chart::MOST_LABELS; $day = $day->modify('+1 day')) {
-            $label = $day->format('Y-m-d');
-            $labels[] = $label;
-            $values[] = $totals[$label] ?? 0;
-        }
+        $unit = $context->period->unit;
+        $totals = $this->history->totals($start->getTimestamp(), $end->getTimestamp(), $zone->getName(), $unit);
+        $labels = $this->labels($start, $end, $unit);
+        $values = array_map(static fn (string $label): int => $totals[$label] ?? 0, $labels);
 
         return new Chart($labels, ['scheduled' => $values]);
+    }
+
+    /**
+     * One label for each hour, day, week or month from start up to end, as Teme's chart reads
+     * them: a week by its Monday.
+     *
+     * @return list<string>
+     */
+    private function labels(DateTimeImmutable $start, DateTimeImmutable $end, string $unit): array
+    {
+        [$format, $step] = match ($unit) {
+            AreaPeriod::UNIT_HOUR => ['Y-m-d H:00', '+1 hour'],
+            AreaPeriod::UNIT_WEEK => ['Y-m-d', '+1 week'],
+            AreaPeriod::UNIT_MONTH => ['Y-m', '+1 month'],
+            default => ['Y-m-d', '+1 day'],
+        };
+        $at = match ($unit) {
+            AreaPeriod::UNIT_WEEK => $start->modify('monday this week'),
+            AreaPeriod::UNIT_MONTH => $start->modify('first day of this month'),
+            default => $start,
+        };
+        $labels = [];
+
+        for (; $at < $end; $at = $at->modify($step)) {
+            $labels[$at->format($format)] = true;
+        }
+
+        return array_slice(array_keys($labels), 0, Chart::MOST_LABELS);
     }
 
     /** @return array<string, int> */
     public function counts(AreaContext $context): array
     {
         $options = $this->options();
-        $waiting = $this->preview($options->status, $options, $context, self::FIGURE_ROWS);
-        $counts = ['log' => $this->history->count()];
 
-        if ($waiting !== null && $waiting->next === null) {
-            $counts['queue'] = count($waiting->items);
-        }
-
-        return $counts;
+        return [
+            'log' => $this->history->count(),
+            'queue' => $this->queue->count($options->status, $options->types, $context->personId),
+        ];
     }
 
     /** @since next */
@@ -175,7 +181,7 @@ final readonly class SchedulelyArea implements HasAreaCounts, PluginArea
         $options = $this->options();
         $status = $record === 'upcoming' ? 'scheduled' : $options->status;
         $preview = $this->preview($status, $options, $context, self::PREVIEW_ROWS);
-        $rows = array_map($this->queueRow(...), $preview->items ?? []);
+        $rows = array_map($record === 'upcoming' ? $this->upcomingRow(...) : $this->waitingRow(...), $preview->items ?? []);
 
         return new RowPage($rows, $preview !== null && $preview->next === null ? count($rows) : null);
     }
@@ -221,21 +227,25 @@ final readonly class SchedulelyArea implements HasAreaCounts, PluginArea
         return $this->queue->preview($status, $options->types, $context->personId, $limit);
     }
 
-    private function queueRow(QueuedItem $entry): Row
+    private function waitingRow(QueuedItem $entry): Row
     {
-        $status = match ($entry->item->status) {
-            'draft' => Words::say('Draft'),
-            'review' => Words::say('In review'),
-            'scheduled' => Words::say('Scheduled'),
-            default => $entry->item->status,
-        };
-        $publishAt = $entry->scheduledFor?->setTimezone($this->calendar->timezone())->format('Y-m-d H:i');
-
         return new Row($entry->item->id, [
             'title' => Cell::text($entry->item->title),
             'type' => Cell::text($entry->item->type),
-            'status' => Cell::badge($status),
-            'publish-at' => Cell::text($publishAt ?? ''),
+            'status' => Cell::badge(match ($entry->item->status) {
+                'draft' => Words::say('Draft'),
+                'review' => Words::say('In review'),
+                default => $entry->item->status,
+            }),
+        ]);
+    }
+
+    private function upcomingRow(QueuedItem $entry): Row
+    {
+        return new Row($entry->item->id, [
+            'title' => Cell::text($entry->item->title),
+            'type' => Cell::text($entry->item->type),
+            'publish-at' => Cell::text($entry->scheduledFor?->setTimezone($this->calendar->timezone())->format('Y-m-d H:i') ?? ''),
         ]);
     }
 

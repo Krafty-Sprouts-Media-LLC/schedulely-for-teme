@@ -9,6 +9,13 @@ Kept while building. Two kinds of entry:
 Each entry: **Expected**, then **Did instead**. Numbers are stable; new ones are
 added at the end.
 
+## Teme 2.2.0, 23 December 2026
+
+- Teme #785, #858, #859, #860 and #861, which entries below wait for, are all closed. Schedulely uses #859 (intervals), #860 (counting and sorting the queue) and #861 (the time picker). #785 (actions for the API and agents) and #858 (several people in a setting) are not used yet.
+- `plugins/admin-area.md`: the chart's labels must follow `period->unit`, because Teme titles the chart "by hour", "by week" or "by month" from it. Always labelling days left out part of any period over 366 days.
+- The queue sorts soonest first only. The furthest date is found by counting (`ContentQueue::furthest()`).
+- A site that ran the prototype still has its four tables (`schedulely_queue`, `_slots`, `_state`, `_reorder_log`) on record. Remove the plugin's data before enabling this version, as the README says.
+
 ## Rebuild on Teme 1.9.1
 
 The release's guides and contracts take precedence over the prototype notes below.

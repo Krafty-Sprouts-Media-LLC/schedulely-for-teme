@@ -273,6 +273,21 @@ it('puts a US timezone group inside its waking-hours overlap in Random mode', fu
     }
 });
 
+it('keeps a retried item inside its waking hours', function (): void {
+    foreach (range(1, 20) as $seed) {
+        $ledger = new FakeLedger;
+        $ledger->failures = ['p1' => 2];
+        $calendar = SiteCalendar::fromName('America/New_York');
+        $window = new PublishingWindow($calendar, TimeOfDay::parse('5:00 AM'), TimeOfDay::parse('11:00 AM'));
+        $planner = new SlotPlanner($window, new Randomizer(new Mt19937($seed)), 1800, 40 * 60);
+
+        (new Scheduler($window, $calendar, $planner, new RunSettings(3, SchedulingMode::Random, [0, 1, 2, 3, 4, 5, 6], 1800), $ledger, $ledger, 'a'))
+            ->run(drafts(1), utc('2026-11-14 00:00'), groups: ['p1' => 'pacific']);
+
+        expect($calendar->format('H:i', $ledger->timestamps[0]) >= '10:00')->toBeTrue();
+    }
+});
+
 it('counts a run\'s timezone distribution', function (): void {
     $ledger = new FakeLedger;
     $report = engine($ledger, SchedulingMode::Random)->run(drafts(3), utc('2026-11-14 00:00'), groups: ['p1' => 'eastern', 'p2' => 'pacific', 'p3' => 'eastern']);

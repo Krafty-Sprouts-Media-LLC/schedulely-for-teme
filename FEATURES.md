@@ -11,7 +11,7 @@ marked:
 Classifications were made from the handbook, the generated references and
 `teme/contracts` only. Where a later step proved one wrong, the entry says so.
 
-> Updated for the rebuild on Teme 1.9.1. Earlier findings are kept in [FINDINGS.md](FINDINGS.md).
+> Checked against Teme 2.2.0 (plugin kit 1.25) on 23 December 2026. Earlier findings are kept in [FINDINGS.md](FINDINGS.md).
 
 ## 1. Scheduling engine
 
@@ -22,7 +22,7 @@ Classifications were made from the handbook, the generated references and
 | 1.3 | Sequential mode (the usable window split into `quota` equal slots, slot start) | **same** | |
 | 1.4 | Hybrid mode (equal slots, a random second inside each) | **same** | |
 | 1.5 | Daily quota (1–100) | **same** | Declared as a `number` setting with `min`/`max`; Teme enforces it. |
-| 1.6 | Time window (start/end, `5:00 PM` style) | **same** | Until Teme #861 adds a time-of-day setting, use `5:00 PM` or `17:00`. A malformed configured time fails the run without writing. |
+| 1.6 | Time window (start/end, `5:00 PM` style) | **same** | Teme's time picker, kept as `17:00`. Text saved by an earlier version, such as `5:00 PM`, is still read; a time that can't be read fails the run without writing. |
 | 1.7 | Overnight windows (end at or before start → ends next morning), logical "anchor day" | **same** | |
 | 1.8 | Minimum interval (1–1440 min), enforced in Random mode | **same** | As in WordPress, Sequential/Hybrid ignore it and only the capacity check uses it. |
 | 1.9 | Active weekdays | **same** | A `multiselect` setting (Sun–Sat). |
@@ -56,8 +56,8 @@ Classifications were made from the handbook, the generated references and
 
 | # | WordPress feature | Mark | Notes |
 |---|---|---|---|
-| 3.1 | Random author on each scheduled item | **can't yet** | Teme supports credit assignment. Schedulely leaves rotation out until the people picker can hold several people (Teme #858). |
-| 3.2 | Excluded authors / preserved authors (multi-selects of users) | **can't yet** | There is no multi-person setting in Teme 1.9.1 (Teme #858). |
+| 3.1 | Random author on each scheduled item | **not built** | Teme supports credit assignment. Not built. The people picker can now hold several people (Teme #858). |
+| 3.2 | Excluded authors / preserved authors (multi-selects of users) | **not built** | Not built. Teme's multi-person setting (#858) now makes it possible. |
 | 3.3 | Needs "a person to act as" | **different** | Manual runs act for the person who clicked, and scheduled runs act for the enabling administrator. Both use `JobContext::personId()`. |
 | 3.4 | Random acting person among eligible authors | **removed** | Schedulely schedules as the person Teme supplies. Rotating the acting person is no longer a setting. |
 
@@ -66,7 +66,7 @@ Classifications were made from the handbook, the generated references and
 | # | WordPress feature | Mark | Notes |
 |---|---|---|---|
 | 4.1 | Auto-schedule on/off | **same** | Teme reads the boolean schedule switch at each scheduler pass. It defaults to off. |
-| 4.2 | WP-Cron `twicedaily` | **different** | Teme runs the native schedule hourly, daily (default), or weekly. Six- and twelve-hour intervals need Teme #859. |
+| 4.2 | WP-Cron `twicedaily` | **different** | Teme runs the native schedule every hour, 6 hours, 12 hours (WordPress's rhythm), day (default) or week. |
 | 4.3 | Cron failure caught, error email sent | **different** | Permanent setup failures appear in Tools > Jobs. The enabling administrator can receive an inbox or email notice for automatic runs. |
 | 4.4 | "Run Schedule Now" button | **same** | The Overview action queues the scheduling job as the person who clicked. |
 | 4.5 | `wp cron event run schedulely_auto_schedule` | **different** | `php artisan teme:plugins:run-due-schedules`. |
@@ -80,7 +80,7 @@ Classifications were made from the handbook, the generated references and
 | 5.2 | Recipients chosen from users with `publish_posts` | **different** | A scheduled-run notice goes to the administrator the run acts for. |
 | 5.3 | AI-written summary paragraph | **not ported** | Run summaries are computed from actual scheduling results. |
 | 5.4 | Error email | **different** | The starter can turn on email for Schedulely automatic run failures. |
-| 5.5 | Capacity pill / "queue is empty" / pool-overflow messages on the settings page | **different** | Overview includes capacity and queue figures when Teme can answer them with a bounded read. Large exact queue counts need Teme #860. |
+| 5.5 | Capacity pill / "queue is empty" / pool-overflow messages on the settings page | **different** | Overview shows capacity and exact queue and schedule totals, up to Teme's limit of 10,000. |
 
 ## 6. Settings and surfaces
 
@@ -89,7 +89,7 @@ Classifications were made from the handbook, the generated references and
 | 6.1 | Four tab settings page (Schedule, Queue, Authors, AI & Notifications) | **different** | Teme draws Schedule, Queue, Ordering and Automation sections in the area Settings tab. |
 | 6.2 | Sanitizers on every field | **same** | Teme checks `min`/`max`/`options`; the engine also clamps. |
 | 6.3 | API key stored, never shown, "remove stored key" box | **different** | The core AI connection owns credentials. Schedulely does not ask for a provider key. |
-| 6.4 | Dashboard stat cards, status bar, upcoming posts list | **different** | The Tools area and optional Home panel show figures. Queue and Upcoming show bounded previews in the order Teme returns; full tables need Teme #860. |
+| 6.4 | Dashboard stat cards, status bar, upcoming posts list | **different** | The Tools area and optional Home panel show figures. Queue shows the 20 longest-waiting items and the next 20 to publish. |
 | 6.5 | Tools → Schedulely menu entry and a Settings link on the plugin row | **same** | A Schedulely card on Tools opens the area. |
 | 6.6 | Welcome notice, dismissed per user | **different** | Not built. A `StatusNotice` cannot be dismissed per person. |
 | 6.7 | Defaults written on activation, version upgrade migrations | **different** | Defaults are declared in the manifest. Plugin tables come from migrations. |
@@ -101,7 +101,7 @@ Classifications were made from the handbook, the generated references and
 
 | # | WordPress feature | Mark | Notes |
 |---|---|---|---|
-| 7.1 | WordPress Abilities (`run-schedule`, `check-capacity`, `get-furthest-scheduled-date`, `preview-next-slot`, `run-ai-reorder`) for the command palette, REST and AI agents | **different** | Run now and Preview publish times are admin actions. API and agent access to plugin actions still needs Teme #785. |
+| 7.1 | WordPress Abilities (`run-schedule`, `check-capacity`, `get-furthest-scheduled-date`, `preview-next-slot`, `run-ai-reorder`) for the command palette, REST and AI agents | **different** | Run now and Preview publish times are admin actions. Not built. Teme #785 now lets a plugin offer its actions to the API and agents. |
 | 7.2 | Filters `schedulely_max_posts_per_run`, `schedulely_capacity_efficiency`, `schedulely_ai_*`, `schedulely_php_spread`, `schedulely_feature_*` | **different** | The values used by Schedulely are settings. The plugin does not declare its own hooks. |
 | 7.3 | Action `schedulely_clear_cache`, `schedulely_pre_ai_reorder` | **not ported** | Teme invalidates content caches when scheduling changes. Schedulely does not declare its own hooks. |
 | 7.4 | Debug log to `debug.log` | **can't yet** | `teme/contracts` has no logger. |

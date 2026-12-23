@@ -140,7 +140,7 @@ final readonly class Scheduler
                 $errors[] = Words::say('Item :id could not be scheduled: :reason', ['id' => $item->id, 'reason' => $failure]);
                 $today++;
             } else {
-                $retry = $this->retry($item, $date, $used, $now);
+                $retry = $this->retry($item, $date, $used, $now, $this->band($groups, $item, $date));
 
                 if ($retry === null) {
                     $errors[] = Words::say('Item :id could not be scheduled after :attempts attempts: :reason', [
@@ -276,13 +276,14 @@ final readonly class Scheduler
 
     /**
      * @param  list<int>  $used
+     * @param  array{0: int, 1: int}|null  $band  the item's preferred hours, kept on every retry
      *
      * @return int|null the time the item was scheduled for, or null when every retry failed
      */
-    private function retry(ItemRef $item, string $date, array $used, int $now): ?int
+    private function retry(ItemRef $item, string $date, array $used, int $now, ?array $band): ?int
     {
         for ($attempt = 1; $attempt <= self::RANDOM_RETRIES; $attempt++) {
-            $at = $this->planner->randomTime($date, $used, $now);
+            $at = $this->planner->randomTime($date, $used, $now, $band);
 
             if ($at === null) {
                 return null;

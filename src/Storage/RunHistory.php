@@ -17,6 +17,7 @@ use Illuminate\Database\ConnectionInterface;
 use KraftySprouts\Schedulely\Engine\RunReport;
 use KraftySprouts\Schedulely\Ordering\OrderResult;
 use stdClass;
+use Teme\Contracts\Admin\AreaPeriod;
 
 /**
  * Owns access to the plugin's run history table.
@@ -77,20 +78,30 @@ final readonly class RunHistory
     }
 
     /**
-     * Returns items scheduled by runs started in the interval, grouped by local day.
+     * Returns items scheduled by runs started in the interval, grouped by local hour, day,
+     * week or month and keyed as Teme's chart labels are: a week by its Monday.
+     *
+     * @param  string  $unit  one of AreaPeriod's UNIT_ constants
      *
      * @return array<string, int>
      *
      * @since next
      */
-    public function totalsByDay(int $start, int $end, string $timezone): array
+    public function totals(int $start, int $end, string $timezone, string $unit): array
     {
+        [$part, $format] = match ($unit) {
+            AreaPeriod::UNIT_HOUR => ['hour', 'YYYY-MM-DD HH24:00'],
+            AreaPeriod::UNIT_WEEK => ['week', 'YYYY-MM-DD'],
+            AreaPeriod::UNIT_MONTH => ['month', 'YYYY-MM'],
+            default => ['day', 'YYYY-MM-DD'],
+        };
+
         return $this->db->table(self::TABLE)
             ->where('started_at', '>=', $start)
             ->where('started_at', '<', $end)
-            ->selectRaw('CAST(to_timestamp(started_at) AT TIME ZONE ? AS date) AS day, SUM(scheduled) AS total', [$timezone])
-            ->groupBy('day')
-            ->pluck('total', 'day')
+            ->selectRaw('to_char(date_trunc(?, to_timestamp(started_at) AT TIME ZONE ?), ?) AS label, SUM(scheduled) AS total', [$part, $timezone, $format])
+            ->groupBy('label')
+            ->pluck('total', 'label')
             ->map(static fn (mixed $total): int => (int) $total)
             ->all();
     }

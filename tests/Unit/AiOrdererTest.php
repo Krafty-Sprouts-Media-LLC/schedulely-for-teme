@@ -32,7 +32,8 @@ it('asks the site AI as the job person and sends numbered titles as fenced input
     $ai->shouldReceive('ask')->once()->withArgs(function (AiAsk $ask, string $personId): bool {
         expect($ask->task)->toBe('order-queue')
             ->and($personId)->toBe('acting-person')
-            ->and($ask->timeoutSeconds)->toBe(300)
+            ->and($ask->timeoutSeconds)->toBe(600)
+            ->and($ask->maxOutputTokens)->toBe(2036)
             ->and($ask->schema['properties']['ordered_ids']['items']['type'])->toBe('integer')
             ->and($ask->instructions)->not->toContain('best-pizza-in-texas')
             ->and($ask->inputs)->toBe(['items' => "1\tbest-pizza-in-texas\n2\tbest-pizza-in-ohio\n3\ta-standalone-piece"]);
@@ -53,10 +54,12 @@ it('rejects an answer with no usable numbers', function (): void {
     expect(fn () => (new AiOrderer($ai, 'acting-person'))->reorder(aiItems()))->toThrow(AiRefused::class);
 });
 
-it('leaves large queues to PHP when the answer would exceed the output token limit', function (): void {
+it('leaves room for a full answer to the largest pool, within what the manifest allows', function (): void {
+    $manifest = json_decode((string) file_get_contents(dirname(__DIR__, 2).'/teme-plugin.json'), true);
     $ai = Mockery::mock(SiteAi::class);
-    $ai->shouldNotReceive('ask');
+    $ai->shouldReceive('ask')->once()
+        ->withArgs(fn (AiAsk $ask): bool => $ask->maxOutputTokens === $manifest['contributes']['aiTasks'][0]['maxOutputTokens'])
+        ->andReturn(new AiAnswer('model', null, ['ordered_ids' => range(1, 10000)], 90, 13, null, 'request'));
 
-    expect(fn () => (new AiOrderer($ai, 'acting-person'))->reorder(array_fill(0, 2500, aiItems()[0])))
-        ->toThrow(AiRefused::class);
+    expect((new AiOrderer($ai, 'acting-person'))->reorder(array_fill(0, 10000, aiItems()[0])))->toHaveCount(10000);
 });

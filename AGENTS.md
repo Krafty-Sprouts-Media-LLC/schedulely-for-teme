@@ -18,7 +18,9 @@ Spreads queued drafts across future publishing windows. Items in the chosen stat
 
 Rules for this package: `declare(strict_types=1)`; a file header (description, `@package`, `@since`, `@license`) on every PHP file and `@since` on public additions; every runtime sentence a person reads goes through `Support\Words::say()`; no class from Teme's `App` namespace, ever.
 
-## Enable on Teme 1.9
+## Enable
+
+Needs plugin kit 1.25 (Teme 2.1.0 or later). `requires.teme` may name either Teme's own version or the kit's; this package names the kit's.
 
 From the Teme site, name the administrator automatic runs will act for:
 
@@ -28,15 +30,17 @@ php artisan teme:plugins:enable krafty-sprouts/schedulely --agree --as=admin@exa
 
 ## Run the tests
 
-Point `SCHEDULELY_TEME_DEV` at a Teme 1.9.1 checkout with its Composer dependencies installed. Start its PostgreSQL test service with `docker compose up -d postgres_test` from that checkout. From this plugin folder:
+Never run the tests in a real site such as balafama. Point `SCHEDULELY_TEME_DEV` at a separate Teme checkout, 2.1.0 or later, with its Composer dependencies installed. Start its PostgreSQL test service with `docker compose up -d postgres_test` from that checkout. From this plugin folder:
 
 ```powershell
 $env:SCHEDULELY_TEME_DEV = (Resolve-Path ..\teme-dev).Path # set the path to your Teme checkout
-$env:TEME_VERSION = '1.9.1'
+$env:TEME_VERSION = '2.2.0'
 php "$env:SCHEDULELY_TEME_DEV/vendor/bin/pest" --configuration="$env:SCHEDULELY_TEME_DEV/phpunit.xml" --bootstrap=tests/bootstrap.php tests
 php "$env:SCHEDULELY_TEME_DEV/vendor/bin/pint" --config=pint.json --test src tests database
 php "$env:SCHEDULELY_TEME_DEV/vendor/bin/phpstan" analyse -c phpstan.neon --no-progress
 ```
+
+Without Docker, copy the checkout's `phpunit.xml`, change `DB_PORT` and `DB_DATABASE` to a database of your own whose name ends in `_test`, and give that file to `--configuration`. Pest refuses a path with a folder named only in digits.
 
 The kit only refreshes a test database. `bin/smoke.ps1 -Site <Teme path> -AdminEmail admin@example.com` enables the plugin on a development site.
 

@@ -55,6 +55,18 @@ it('keeps a title that is nothing but a state as its own stem', function (): voi
     expect(SeriesStem::of('Ohio'))->toBe('ohio');
 });
 
+it('does not take unrelated titles in other scripts for one series', function (string $one, string $other): void {
+    expect(SeriesStem::of($one))->not->toBe('')->not->toBe(SeriesStem::of($other));
+})->with([
+    ['Змеи в саду', 'Рецепт борща'],
+    ['蛇在花园里', '如何做面条'],
+    ['دليل السفر', 'وصفات الطعام'],
+]);
+
+it('reads accents and drops pictures in a title', function (): void {
+    expect(SeriesStem::slugify('Café 🐍 in Texas'))->toBe('cafe-in-texas');
+});
+
 it('spreads each series evenly across the queue by default', function (): void {
     expect(ids((new PhpOrderer(Spread::Even))->order(seriesFixture())))->toBe(['1', '4', '2', '6', '5', '3']);
 });
