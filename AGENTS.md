@@ -30,20 +30,23 @@ php artisan teme:plugins:enable krafty-sprouts/schedulely --agree --as=admin@exa
 
 ## Run the tests
 
-Never run the tests in a real site such as balafama. Point `SCHEDULELY_TEME_DEV` at a separate Teme checkout, 2.1.0 or later, with its Composer dependencies installed. Start its PostgreSQL test service with `docker compose up -d postgres_test` from that checkout. From this plugin folder:
+> **Where tests run:** only from balafama's own code (`C:\Users\kings\Herd\balafama`), never from another Teme copy. There is no `teme-dev` and no Docker on this PC. Read *balafama is the only place to test* in the workshop's AGENTS.md first.
+> Copy balafama's `phpunit.xml` into this folder as `phpunit.local.xml` (git-ignored) and set its forced values to `DB_PORT` `5432`, `DB_DATABASE` this plugin's own `schedulely_test` and `REDIS_PORT` `6379`, then give that file to `--configuration`. Check `bootstrap/cache/config.php` doesn't exist before every run.
+
+Never run the tests against balafama's own database: that empties the site.
 
 ```powershell
-$env:SCHEDULELY_TEME_DEV = (Resolve-Path ..\teme-dev).Path # set the path to your Teme checkout
+$env:SCHEDULELY_TEME_DEV = 'C:\Users\kings\Herd\balafama' # balafama, the only Teme on this PC
 $env:TEME_VERSION = '2.2.0'
-php "$env:SCHEDULELY_TEME_DEV/vendor/bin/pest" --configuration="$env:SCHEDULELY_TEME_DEV/phpunit.xml" --bootstrap=tests/bootstrap.php tests
+php "$env:SCHEDULELY_TEME_DEV/vendor/bin/pest" --configuration=phpunit.local.xml --bootstrap=tests/bootstrap.php tests
 php "$env:SCHEDULELY_TEME_DEV/vendor/bin/pint" --config=pint.json --test src tests database
 php "$env:SCHEDULELY_TEME_DEV/vendor/bin/phpstan" analyse -c phpstan.neon --no-progress
 ```
 
-Without Docker, copy the checkout's `phpunit.xml`, change `DB_PORT` and `DB_DATABASE` to a database of your own whose name ends in `_test`, and give that file to `--configuration`. Pest refuses a path with a folder named only in digits.
+Pest refuses a path with a folder named only in digits.
 
-The kit only refreshes a test database. `bin/smoke.ps1 -Site <Teme path> -AdminEmail admin@example.com` enables the plugin on a development site.
+The kit only refreshes a test database. `bin/smoke.ps1 -Site C:\Users\kings\Herd\balafama -AdminEmail <an administrator of balafama>` enables the plugin on balafama, the only site to try it on.
 
 ## Handbook
 
-[Your first plugin](../teme-dev/docs/guides/developers/start/first-plugin.md), [Hooks](../teme-dev/docs/guides/developers/concepts/hooks.md), and [Rules for plugins and themes](../teme-dev/docs/guides/developers/rules/plugins-and-themes.md). Where the handbook was silent or wrong, `FINDINGS.md` says so.
+[Your first plugin](../../../docs/guides/developers/start/first-plugin.md), [Hooks](../../../docs/guides/developers/concepts/hooks.md), and [Rules for plugins and themes](../../../docs/guides/developers/rules/plugins-and-themes.md). Where the handbook was silent or wrong, `FINDINGS.md` says so.
