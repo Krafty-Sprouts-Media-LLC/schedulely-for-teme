@@ -80,7 +80,7 @@ Classifications were made from the handbook, the generated references and
 | 5.2 | Recipients chosen from users with `publish_posts` | **different** | A scheduled-run notice goes to the administrator the run acts for. |
 | 5.3 | AI-written summary paragraph | **not ported** | Run summaries are computed from actual scheduling results. |
 | 5.4 | Error email | **different** | The starter can turn on email for Schedulely automatic run failures. |
-| 5.5 | Capacity pill / "queue is empty" / pool-overflow messages on the settings page | **different** | Overview shows capacity and exact queue and schedule totals, up to Teme's limit of 10,000. |
+| 5.5 | Capacity pill / "queue is empty" / pool-overflow messages on the settings page | **different** | Overview shows capacity and exact queue and schedule totals, up to Teme's limit of 10,000. The furthest publish date waits for Teme #1309. |
 
 ## 6. Settings and surfaces
 

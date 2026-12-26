@@ -13,9 +13,10 @@ added at the end.
 
 - Teme #785, #858, #859, #860 and #861, which entries below wait for, are all closed. Schedulely uses #859 (intervals), #860 (counting and sorting the queue) and #861 (the time picker). #785 (actions for the API and agents) and #858 (several people in a setting) are not used yet.
 - `plugins/admin-area.md`: the chart's labels must follow `period->unit`, because Teme titles the chart "by hour", "by week" or "by month" from it. Always labelling days left out part of any period over 366 days.
-- `ContentReader::queue()` runs a query for every item it lists (Teme #1308). Until it's fixed, the area counts with `QueueCounter` and lists 20 items at most.
-- The queue sorts soonest first only (Teme #1309). Until it can sort latest first, the furthest date is found by counting (`ContentQueue::ahead()`).
-- A queue count can't leave out what visitors sent (Teme #1310). Until it can, Waiting now may include items a run skips.
+- Three things wait for Teme. Nothing in the plugin works around them; each place is marked `Later (temecms/teme#…)` in `src`, so search for that when one closes.
+  - #1308: `ContentReader::queue()` runs a query for every item it lists. The Queue page stays a 20-item preview.
+  - #1309: the queue can't be sorted latest first. Overview has no furthest publish date.
+  - #1310: a queue count can't leave out what visitors sent. Waiting now may include items a run skips.
 - A site that ran the prototype still has its four tables (`schedulely_queue`, `_slots`, `_state`, `_reorder_log`) on record. Remove the plugin's data before enabling this version, as the README says.
 
 ## Rebuild on Teme 1.9.1

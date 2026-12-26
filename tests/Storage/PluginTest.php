@@ -145,8 +145,9 @@ it('counts the whole schedule and lists the next to publish first', function ():
     }
     $this->draft('Waiting');
 
-    $figures = collect($plugin->area()->figures('overview', 'schedule-ahead'));
-    expect(json_encode($figures))->toContain('60')->toContain(now()->addDays(60)->setTimezone(app(SettingsReader::class)->string('general', 'timezone'))->format('Y-m-d'));
+    $figures = $plugin->area()->figures('overview', 'summary');
+    expect($figures['scheduled-ahead']['value'])->toBe(60)
+        ->and($figures['queued']['value'])->toBe(1);
 
     $rows = $plugin->area()->rows('upcoming');
     expect(json_encode($rows))->toContain($soonLast[59])->not->toContain($soonLast[0]);
@@ -244,10 +245,10 @@ it('lets an editor run Schedulely from Overview and manage the completed-run log
     $this->assertDatabaseHas('contents', ['id' => $draft->id, 'status' => 'scheduled']);
 
     $this->get($overview)->assertInertia(fn (AssertableInertia $page) => $page
-        ->loadDeferredProps(['block_summary', 'block_schedule-ahead', 'block_activity', 'counts'], fn (AssertableInertia $reload) => $reload
+        ->loadDeferredProps(['block_summary', 'block_activity', 'counts'], fn (AssertableInertia $reload) => $reload
             ->where('block_summary.items.0.value', 0)
-            ->where('block_schedule-ahead.items.0.value', 1)
-            ->where('block_summary.items.2.value', 1)
+            ->where('block_summary.items.1.value', 1)
+            ->where('block_summary.items.4.value', 1)
             ->where('block_activity.failed', null)
             ->where('counts.log', 1)));
 

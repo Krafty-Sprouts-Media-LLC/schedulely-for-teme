@@ -44,6 +44,7 @@ use Teme\Contracts\Settings\SettingsReader;
  */
 final readonly class SchedulelyArea implements HasAreaCounts, PluginArea
 {
+    // Later (temecms/teme#1308): list more than a preview, once a page no longer costs a query an item.
     private const int PREVIEW_ROWS = 20;
 
     /** @since next */
@@ -57,18 +58,18 @@ final readonly class SchedulelyArea implements HasAreaCounts, PluginArea
     /** @return array<string, Figure> */
     public function figures(string $page, string $block, AreaContext $context): array
     {
-        // Two blocks, because Teme gives each its own 250 ms.
-        return $block === 'schedule-ahead' ? $this->scheduleFigures($context) : $this->queueFigures($context);
-    }
-
-    /** @return array<string, Figure> */
-    private function queueFigures(AreaContext $context): array
-    {
         $options = $this->options();
+        $now = time();
+        $today = $this->calendar->today($now);
         $capacity = (new Capacity($this->calendar, $options->mode))->calculate(
-            $options->start, $options->end, $options->minInterval, $options->quota, $this->calendar->today(time()),
+            $options->start, $options->end, $options->minInterval, $options->quota, $today,
         );
-        $figures = ['queued' => Figure::number($this->queue->count($options->status, $options->types, $context->personId))];
+        // Later (temecms/teme#1309): add "Furthest publish date" here and to the manifest's summary block.
+        $figures = [
+            'queued' => Figure::number($this->queue->count($options->status, $options->types, $context->personId)),
+            'scheduled-ahead' => Figure::number($this->queue->count('scheduled', $options->types, $context->personId, $now)),
+            'scheduled-today' => Figure::number($this->queue->count('scheduled', $options->types, $context->personId, ...$this->dayBounds($today))),
+        ];
 
         if ($capacity->valid) {
             $figures['capacity'] = Figure::text($capacity->capacity.' / '.$capacity->desiredQuota);
@@ -78,22 +79,6 @@ final readonly class SchedulelyArea implements HasAreaCounts, PluginArea
         if ($lastRun !== null) {
             $figures['last-scheduled'] = Figure::number((int) $lastRun->scheduled);
             $figures['last-failed'] = Figure::number((int) $lastRun->failed);
-        }
-
-        return $figures;
-    }
-
-    /** @return array<string, Figure> */
-    private function scheduleFigures(AreaContext $context): array
-    {
-        $options = $this->options();
-        $now = time();
-        $ahead = $this->queue->ahead($options->types, $context->personId, $now, $options->quota);
-        $today = $this->queue->count('scheduled', $options->types, $context->personId, ...$this->dayBounds($this->calendar->today($now)));
-        $figures = ['scheduled-ahead' => Figure::number($ahead['count']), 'scheduled-today' => Figure::number($today)];
-
-        if ($ahead['furthest'] !== null) {
-            $figures['furthest'] = Figure::text($this->calendar->today($ahead['furthest']));
         }
 
         return $figures;

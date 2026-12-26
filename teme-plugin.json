@@ -72,18 +72,11 @@
                             "id": "summary",
                             "items": [
                                 { "id": "queued", "label": "Waiting now", "format": "number" },
+                                { "id": "scheduled-ahead", "label": "Scheduled ahead", "format": "number" },
+                                { "id": "scheduled-today", "label": "Scheduled for today", "format": "number" },
                                 { "id": "capacity", "label": "Daily capacity / quota", "format": "text" },
                                 { "id": "last-scheduled", "label": "Scheduled in last run", "format": "number" },
                                 { "id": "last-failed", "label": "Failures in last run", "format": "number" }
-                            ]
-                        },
-                        {
-                            "type": "figures",
-                            "id": "schedule-ahead",
-                            "items": [
-                                { "id": "scheduled-ahead", "label": "Scheduled ahead", "format": "number" },
-                                { "id": "scheduled-today", "label": "Scheduled for today", "format": "number" },
-                                { "id": "furthest", "label": "Furthest publish date", "format": "text" }
                             ]
                         },
                         {
@@ -163,7 +156,7 @@
             ]
         },
         "homePanels": [
-            { "id": "schedulely", "title": "Schedulely", "size": "large", "page": "overview", "blocks": ["summary", "schedule-ahead"] }
+            { "id": "schedulely", "title": "Schedulely", "size": "large", "page": "overview", "blocks": ["summary"] }
         ],
         "settingsSections": [
             { "id": "schedule", "label": "Schedule" },
