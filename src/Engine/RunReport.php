@@ -47,7 +47,7 @@ final readonly class RunReport
     /**
      * Returns the short closing message shown for a run.
      *
-     * @since next
+     * @since 0.1.0
      */
     public function summary(): string
     {

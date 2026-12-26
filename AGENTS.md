@@ -20,7 +20,7 @@ Rules for this package: `declare(strict_types=1)`; a file header (description, `
 
 ## Enable
 
-Needs plugin kit 1.25 (Teme 2.1.0 or later). `requires.teme` may name either Teme's own version or the kit's; this package names the kit's.
+Needs plugin kit 1.30 (Teme 2.8.0 or later). `requires.teme` may name either Teme's own version or the kit's; this package names the kit's.
 
 From the Teme site, name the administrator automatic runs will act for:
 
@@ -37,7 +37,7 @@ Never run the tests against balafama's own database: that empties the site.
 
 ```powershell
 $env:SCHEDULELY_TEME_DEV = 'C:\Users\kings\Herd\balafama' # balafama, the only Teme on this PC
-$env:TEME_VERSION = '2.2.0'
+$env:TEME_VERSION = '4.0.0'
 php "$env:SCHEDULELY_TEME_DEV/vendor/bin/pest" --configuration=phpunit.local.xml --bootstrap=tests/bootstrap.php tests
 php "$env:SCHEDULELY_TEME_DEV/vendor/bin/pint" --config=pint.json --test src tests database
 php "$env:SCHEDULELY_TEME_DEV/vendor/bin/phpstan" analyse -c phpstan.neon --no-progress

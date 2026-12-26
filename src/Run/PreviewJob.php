@@ -4,7 +4,7 @@
  *
  * @package krafty-sprouts/schedulely
  *
- * @since next
+ * @since 0.1.0
  *
  * @license GPL-2.0-or-later
  */
@@ -24,14 +24,14 @@ use Teme\Contracts\Jobs\JobHandler;
 /**
  * Assigns times in memory and reports the proposal only to the starter.
  *
- * @since next
+ * @since 0.1.0
  */
 final readonly class PreviewJob implements JobHandler
 {
-    /** @since next */
+    /** @since 0.1.0 */
     public function __construct(private RunService $service, private SiteCalendar $calendar) {}
 
-    /** @since next */
+    /** @since 0.1.0 */
     public function handle(JobContext $context): void
     {
         $context->progress(0, 0, Words::say('Looking for available publish times.'));

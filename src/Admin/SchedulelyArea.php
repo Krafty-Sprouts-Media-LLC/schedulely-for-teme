@@ -4,7 +4,7 @@
  *
  * @package krafty-sprouts/schedulely
  *
- * @since next
+ * @since 0.1.0
  *
  * @license GPL-2.0-or-later
  */
@@ -40,14 +40,14 @@ use Teme\Contracts\Settings\SettingsReader;
 /**
  * Answers Teme's overview, Queue and Log blocks, and deletes selected run log rows.
  *
- * @since next
+ * @since 0.1.0
  */
 final readonly class SchedulelyArea implements HasAreaCounts, PluginArea
 {
-    // Later (temecms/teme#1308): list more than a preview, once a page no longer costs a query an item.
-    private const int PREVIEW_ROWS = 20;
+    /** The most items each Queue table lists, over its pages: what one read of Teme's queue gives. */
+    private const int MOST_LISTED = 200;
 
-    /** @since next */
+    /** @since 0.1.0 */
     public function __construct(
         private ContentQueue $queue,
         private RunHistory $history,
@@ -64,12 +64,16 @@ final readonly class SchedulelyArea implements HasAreaCounts, PluginArea
         $capacity = (new Capacity($this->calendar, $options->mode))->calculate(
             $options->start, $options->end, $options->minInterval, $options->quota, $today,
         );
-        // Later (temecms/teme#1309): add "Furthest publish date" here and to the manifest's summary block.
         $figures = [
             'queued' => Figure::number($this->queue->count($options->status, $options->types, $context->personId)),
             'scheduled-ahead' => Figure::number($this->queue->count('scheduled', $options->types, $context->personId, $now)),
             'scheduled-today' => Figure::number($this->queue->count('scheduled', $options->types, $context->personId, ...$this->dayBounds($today))),
         ];
+
+        $furthest = $this->queue->furthest($options->types, $context->personId);
+        if ($furthest !== null) {
+            $figures['furthest'] = Figure::text($this->calendar->today($furthest));
+        }
 
         if ($capacity->valid) {
             $figures['capacity'] = Figure::text($capacity->capacity.' / '.$capacity->desiredQuota);
@@ -92,7 +96,7 @@ final readonly class SchedulelyArea implements HasAreaCounts, PluginArea
         return [$day->getTimestamp(), $day->modify('+1 day')->getTimestamp() - 1];
     }
 
-    /** @since next */
+    /** @since 0.1.0 */
     public function chart(string $page, string $block, AreaContext $context): Chart
     {
         if ($context->period === null) {
@@ -149,7 +153,7 @@ final readonly class SchedulelyArea implements HasAreaCounts, PluginArea
         ];
     }
 
-    /** @since next */
+    /** @since 0.1.0 */
     public function rows(string $record, TableQuery $query, AreaContext $context): RowPage
     {
         if ($record === 'run') {
@@ -159,31 +163,33 @@ final readonly class SchedulelyArea implements HasAreaCounts, PluginArea
             );
         }
 
-        if ($query->page !== 1 || ! in_array($record, ['waiting', 'upcoming'], true)) {
+        if (! in_array($record, ['waiting', 'upcoming'], true)) {
             return new RowPage([]);
         }
 
         $options = $this->options();
         $status = $record === 'upcoming' ? 'scheduled' : $options->status;
-        $preview = $this->preview($status, $options, $context, self::PREVIEW_ROWS);
-        $rows = array_map($record === 'upcoming' ? $this->upcomingRow(...) : $this->waitingRow(...), $preview->items ?? []);
+        $offset = ($query->page - 1) * $query->perPage;
+        $limit = min(self::MOST_LISTED, $offset + $query->perPage);
+        $listed = $offset < $limit ? $this->preview($status, $options, $context, $limit) : null;
+        $rows = array_map($record === 'upcoming' ? $this->upcomingRow(...) : $this->waitingRow(...), array_slice($listed->items ?? [], $offset));
 
-        return new RowPage($rows, $preview !== null && $preview->next === null ? count($rows) : null);
+        return new RowPage($rows, min(self::MOST_LISTED, $this->queue->count($status, $options->types, $context->personId)));
     }
 
-    /** @since next */
+    /** @since 0.1.0 */
     public function values(string $record, string $id, AreaContext $context): ?array
     {
         return null;
     }
 
-    /** @since next */
+    /** @since 0.1.0 */
     public function save(string $record, ?string $id, array $values, AreaContext $context): Saved
     {
         throw new WriteRefused(Words::say('Schedulely records cannot be edited.'));
     }
 
-    /** @since next */
+    /** @since 0.1.0 */
     public function act(string $record, string $action, array $ids, AreaContext $context): Saved
     {
         if ($record !== 'run' || $action !== 'delete' || ! in_array('manage', $context->permissions, true) || $ids === []) {

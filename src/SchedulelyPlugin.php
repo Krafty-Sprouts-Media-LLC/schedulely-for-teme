@@ -89,7 +89,7 @@ final class SchedulelyPlugin implements ChecksStatus, HasPluginArea, Plugin, Plu
     /**
      * Returns the Tools area for Schedulely.
      *
-     * @since next
+     * @since 0.1.0
      */
     public function pluginArea(): SchedulelyArea
     {

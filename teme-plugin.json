@@ -3,15 +3,16 @@
     "name": "krafty-sprouts/schedulely",
     "code": "schedulely",
     "label": "Schedulely",
-    "description": "Spreads queued drafts across future publishing windows, with daily quotas, minimum intervals, active weekdays and optional queue ordering. Sends a series' titles, never article text, to the model the site chooses, and only if you turn AI ordering on.",
+    "description": "Gives your waiting drafts publish times: as many a day as you choose, on the weekdays and in the hours you choose.",
     "version": "0.1.0",
     "requires": {
-        "teme": "^1.25"
+        "teme": "^1.30"
     },
     "plugin": "KraftySprouts\\Schedulely\\SchedulelyPlugin",
     "author": "Krafty Sprouts Media, LLC",
     "homepage": "https://kraftysprouts.com",
     "license": "GPL-2.0-or-later",
+    "icon": "art/icon.png",
     "capabilities": ["content.read", "content.write", "jobs", "ai", "notices.send"],
     "jobs": [
         { "key": "run", "label": "Schedule the queued items", "long": true, "tries": 2, "backoff": [60] },
@@ -74,6 +75,7 @@
                                 { "id": "queued", "label": "Waiting now", "format": "number" },
                                 { "id": "scheduled-ahead", "label": "Scheduled ahead", "format": "number" },
                                 { "id": "scheduled-today", "label": "Scheduled for today", "format": "number" },
+                                { "id": "furthest", "label": "Furthest publish date", "format": "text" },
                                 { "id": "capacity", "label": "Daily capacity / quota", "format": "text" },
                                 { "id": "last-scheduled", "label": "Scheduled in last run", "format": "number" },
                                 { "id": "last-failed", "label": "Failures in last run", "format": "number" }
@@ -92,7 +94,7 @@
                     "id": "queue",
                     "label": "Queue",
                     "blocks": [
-                        { "type": "notice", "id": "preview", "tone": "info", "text": "Each table shows up to 20 items: the longest waiting, and the next to publish. Use the content lists to find a specific item." },
+                        { "type": "notice", "id": "preview", "tone": "info", "text": "Each table lists up to 200 items: the longest waiting, and the next to publish. Use the content lists to find a specific item." },
                         {
                             "type": "table",
                             "id": "waiting",

@@ -4,7 +4,7 @@
  *
  * @package krafty-sprouts/schedulely
  *
- * @since next
+ * @since 0.1.0
  *
  * @license GPL-2.0-or-later
  */
@@ -24,7 +24,7 @@ use Teme\Contracts\Content\QueueQuery;
 /**
  * Pages through and counts Teme's queue without persisting a copy of it.
  *
- * @since next
+ * @since 0.1.0
  */
 final readonly class ContentQueue
 {
@@ -32,7 +32,7 @@ final readonly class ContentQueue
 
     private const int TYPE_FILTER_LIMIT = 10;
 
-    /** @since next */
+    /** @since 0.1.0 */
     public function __construct(private ContentReader $reader, private QueueCounter $counter) {}
 
     /**
@@ -41,7 +41,7 @@ final readonly class ContentQueue
      *
      * @param  list<string>  $types
      *
-     * @since next
+     * @since 0.1.0
      */
     public function preview(string $status, array $types, string $personId, int $limit): ?QueuePage
     {
@@ -51,7 +51,7 @@ final readonly class ContentQueue
 
         return count($types) > self::TYPE_FILTER_LIMIT
             ? null
-            : $this->reader->queue(new QueueQuery([$status], $types, limit: $limit, sort: $status === 'scheduled' ? 'scheduledFor' : 'id'), $personId);
+            : $this->reader->queue(new QueueQuery([$status], $types, limit: $limit, sort: $status === 'scheduled' ? 'scheduledFor' : 'id', submissions: self::submissions($status)), $personId);
     }
 
     /**
@@ -59,23 +59,39 @@ final readonly class ContentQueue
      *
      * @param  list<string>  $types
      *
-     * @since next
+     * @since 0.1.0
      */
     public function count(string $status, array $types, string $personId, ?int $from = null, ?int $to = null): int
     {
         $total = 0;
 
-        // Later (temecms/teme#1310): leave visitors' submissions out of the count, as waiting() does.
         // No types means every type to Teme, and none here. A query names ten at most.
         foreach (array_chunk($types, self::TYPE_FILTER_LIMIT) as $some) {
-            $total += $this->counter->count(new QueueQuery([$status], $some, scheduledFrom: self::instant($from), scheduledTo: self::instant($to)), $personId);
+            $total += $this->counter->count(new QueueQuery([$status], $some, scheduledFrom: self::instant($from), scheduledTo: self::instant($to), submissions: self::submissions($status)), $personId);
         }
 
         return $total;
     }
 
-    // Later (temecms/teme#1309): the furthest publish time, read as the first item of the
-    // schedule sorted latest first. Teme sorts soonest first only.
+    /**
+     * The latest publish time in the schedule, or null when nothing is scheduled.
+     *
+     * @param  list<string>  $types
+     *
+     * @since 0.1.0
+     */
+    public function furthest(array $types, string $personId): ?int
+    {
+        $latest = null;
+
+        foreach (array_chunk($types, self::TYPE_FILTER_LIMIT) as $some) {
+            $page = $this->reader->queue(new QueueQuery(['scheduled'], $some, limit: 1, sort: 'scheduledFor', descending: true), $personId);
+            $found = ($page->items[0] ?? null)?->scheduledFor?->getTimestamp();
+            $latest = $found === null ? $latest : max($latest ?? $found, $found);
+        }
+
+        return $latest;
+    }
 
     /**
      * Returns items that wait for a time, oldest first, up to the supplied limit. What a
@@ -85,15 +101,11 @@ final readonly class ContentQueue
      *
      * @return Generator<int, QueuedItem>
      *
-     * @since next
+     * @since 0.1.0
      */
     public function waiting(string $status, array $types, string $personId, int $limit): Generator
     {
         foreach ($this->items($status, $types, $personId) as $item) {
-            if ($item->item->submission) {
-                continue;
-            }
-
             yield $item;
 
             if (--$limit <= 0) {
@@ -109,7 +121,7 @@ final readonly class ContentQueue
      *
      * @return Generator<int, QueuedItem>
      *
-     * @since next
+     * @since 0.1.0
      */
     public function scheduled(array $types, string $personId): Generator
     {
@@ -132,7 +144,7 @@ final readonly class ContentQueue
         $after = null;
 
         do {
-            $page = $this->reader->queue(new QueueQuery([$status], $typeFilter, $after, self::PAGE_SIZE), $personId);
+            $page = $this->reader->queue(new QueueQuery([$status], $typeFilter, $after, self::PAGE_SIZE, submissions: self::submissions($status)), $personId);
 
             foreach ($page->items as $item) {
                 if (in_array($item->item->type, $types, true)) {
@@ -142,6 +154,15 @@ final readonly class ContentQueue
 
             $after = $page->next;
         } while ($after !== null);
+    }
+
+    /**
+     * Whether to list what visitors sent: never among items waiting for a time, and as Teme
+     * has them once a person has scheduled one.
+     */
+    private static function submissions(string $status): ?bool
+    {
+        return $status === 'scheduled' ? null : false;
     }
 
     private static function instant(?int $timestamp): ?DateTimeImmutable

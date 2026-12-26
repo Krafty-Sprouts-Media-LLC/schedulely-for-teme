@@ -4,7 +4,7 @@
  *
  * @package krafty-sprouts/schedulely
  *
- * @since next
+ * @since 0.1.0
  *
  * @license GPL-2.0-or-later
  */
@@ -18,18 +18,18 @@ use KraftySprouts\Schedulely\Engine\SlotLedger;
 /**
  * Answers the engine's slot queries from one in-memory snapshot of Teme's queue.
  *
- * @since next
+ * @since 0.1.0
  */
 final readonly class ScheduledSlots implements SlotLedger
 {
     /**
      * @param  list<int>  $times  Unix timestamps
      *
-     * @since next
+     * @since 0.1.0
      */
     public function __construct(private array $times) {}
 
-    /** @since next */
+    /** @since 0.1.0 */
     public function latest(): ?int
     {
         return $this->times === [] ? null : max($this->times);

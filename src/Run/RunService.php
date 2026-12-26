@@ -79,7 +79,7 @@ final readonly class RunService
     /**
      * Returns up to five proposed assignments in queue order, without writing anything.
      *
-     * @since next
+     * @since 0.1.0
      */
     public function preview(string $personId): RunReport
     {

@@ -4,7 +4,7 @@
  *
  * @package krafty-sprouts/schedulely
  *
- * @since next
+ * @since 0.1.0
  *
  * @license GPL-2.0-or-later
  */
@@ -22,16 +22,16 @@ use Teme\Contracts\Admin\AreaPeriod;
 /**
  * Owns access to the plugin's run history table.
  *
- * @since next
+ * @since 0.1.0
  */
 final readonly class RunHistory
 {
     private const string TABLE = 'schedulely_runs';
 
-    /** @since next */
+    /** @since 0.1.0 */
     public function __construct(private ConnectionInterface $db) {}
 
-    /** @since next */
+    /** @since 0.1.0 */
     public function record(RunReport $report, int $startedAt, bool $manual, OrderResult $ordering): void
     {
         $this->db->table(self::TABLE)->insert([
@@ -48,7 +48,7 @@ final readonly class RunHistory
     /**
      * Returns the latest completed run.
      *
-     * @since next
+     * @since 0.1.0
      */
     public function latest(): ?stdClass
     {
@@ -60,7 +60,7 @@ final readonly class RunHistory
      *
      * @return list<stdClass>
      *
-     * @since next
+     * @since 0.1.0
      */
     public function page(int $page, int $perPage): array
     {
@@ -70,7 +70,7 @@ final readonly class RunHistory
     /**
      * Returns the number of completed runs.
      *
-     * @since next
+     * @since 0.1.0
      */
     public function count(): int
     {
@@ -85,7 +85,7 @@ final readonly class RunHistory
      *
      * @return array<string, int>
      *
-     * @since next
+     * @since 0.1.0
      */
     public function totals(int $start, int $end, string $timezone, string $unit): array
     {
@@ -111,7 +111,7 @@ final readonly class RunHistory
      *
      * @param  list<int>  $ids
      *
-     * @since next
+     * @since 0.1.0
      */
     public function delete(array $ids): bool
     {

@@ -56,7 +56,7 @@ final readonly class AiOrderer
         .'Example: for the 4 input lines "1 cats-in-texas", "2 dogs-in-ohio", "3 cats-in-ohio", "4 dogs-in-texas", a complete valid response is exactly {"ordered_ids":[1,2,3,4]}. '
         .'Output only valid JSON, no markdown fences, no commentary.';
 
-    /** @since next */
+    /** @since 0.1.0 */
     public function __construct(private SiteAi $ai, private string $personId) {}
 
     /**
@@ -68,7 +68,7 @@ final readonly class AiOrderer
      *
      * @throws AiRefused when the task can't produce a usable answer
      *
-     * @since next
+     * @since 0.1.0
      */
     public function reorder(array $items): array
     {

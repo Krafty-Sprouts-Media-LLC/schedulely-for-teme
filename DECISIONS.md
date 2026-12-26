@@ -8,7 +8,7 @@ Design decisions for Schedulely. Prototype history is retained where it explains
 
 **D3. `TEME_PLUGIN_PATHS`** has the absolute path of this folder appended after the two existing entries, comma separated. No other line of the site's `.env` was changed; in particular `TEME_VERSION` stays (see FINDINGS H2).
 
-**D4. Require `^1.25`, for both `requires.teme` and `teme/contracts`.** From Teme 2.0.0 the plugin kit has its own version, and Teme accepts a plugin whose range matches either one. 1.25 is the kit that lets a table leave out Add. Tested on Teme 2.2.0.
+**D4. Require `^1.30`, for both `requires.teme` and `teme/contracts`.** From Teme 2.0.0 the plugin kit has its own version, and Teme accepts a plugin whose range matches either one. 1.30 (Teme 2.8.0) is the kit whose queue can be read furthest first and without visitors' submissions. Tested on Teme 4.0.0.
 
 **D5. Plugin identity.** Composer name and manifest `name`: `krafty-sprouts/schedulely`; `code`: `schedulely`; `author`: `Krafty Sprouts Media, LLC`; PHP namespace `KraftySprouts\Schedulely`; settings group `plugin.schedulely`; tables `schedulely_*`; the license stays GPL-2.0-or-later like the WordPress plugin.
 
@@ -50,6 +50,6 @@ Design decisions for Schedulely. Prototype history is retained where it explains
 
 **D24. The plugin is left enabled on the development site** with its tables, as the other two plugins are. Disabling it and `teme:plugins:remove-data` undo it fully.
 
-**D26 (23 December). What a visitor sent is never scheduled.** With **In review** as the source status, items sent through a public form (`ItemRef::$submission`) would have been published without anyone reading them. A run skips them; a person can still schedule one by hand. The Waiting count and the Queue preview include them, because Teme's counter can't leave them out.
+**D26 (23 December). What a visitor sent is never scheduled.** With **In review** as the source status, items sent through a public form (`ItemRef::$submission`) would have been published without anyone reading them. A run skips them; a person can still schedule one by hand. The Waiting count and the Queue page leave them out too.
 
 **D27 (23 December). A retry keeps the item's waking hours.** WordPress retries a failed Random write anywhere in the window, even with US timezone-aware ordering on. That contradicts the setting, so the port doesn't copy it.

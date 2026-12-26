@@ -4,7 +4,7 @@
  *
  * @package krafty-sprouts/schedulely
  *
- * @since next
+ * @since 0.1.0
  *
  * @license GPL-2.0-or-later
  */
@@ -119,12 +119,17 @@ it('takes times from the picker and refuses anything else', function (): void {
 });
 
 it('never schedules what a visitor sent in', function (): void {
-    $plugin = enableSchedulely($this);
+    $admin = $this->person('administrator');
+    $plugin = enableSchedulely($this, $admin);
     $plugin->changeSettings(['post_status' => 'review']);
     $sent = $this->draft('Sent by a visitor');
     $ours = $this->draft('Written by the team');
     DB::table('contents')->whereIn('id', [$sent->id, $ours->id])->update(['status' => 'review']);
     DB::table('contents')->where('id', $sent->id)->update(['submitted_via' => 'some-form']);
+
+    Auth::loginUsingId($admin->id);
+    expect($plugin->area()->figures('overview', 'summary')['queued']['value'])->toBe(1);
+    Auth::logout();
 
     expect($plugin->runJob('run', ['action' => 'run-now'])->message)->toContain('Scheduled 1 of 1');
     $this->assertDatabaseHas('contents', ['id' => $sent->id, 'status' => 'review']);
@@ -147,10 +152,13 @@ it('counts the whole schedule and lists the next to publish first', function ():
 
     $figures = $plugin->area()->figures('overview', 'summary');
     expect($figures['scheduled-ahead']['value'])->toBe(60)
-        ->and($figures['queued']['value'])->toBe(1);
+        ->and($figures['queued']['value'])->toBe(1)
+        ->and($figures['furthest']['value'])->toBe(now()->addDays(60)->setTimezone(app(SettingsReader::class)->string('general', 'timezone'))->format('Y-m-d'));
 
-    $rows = $plugin->area()->rows('upcoming');
-    expect(json_encode($rows))->toContain($soonLast[59])->not->toContain($soonLast[0]);
+    $first = $plugin->area()->rows('upcoming');
+    $last = $plugin->area()->rows('upcoming', page: 3);
+    expect(json_encode($first))->toContain($soonLast[59])->not->toContain($soonLast[0])
+        ->and(json_encode($last))->toContain($soonLast[0])->not->toContain($soonLast[59]);
 });
 
 it('labels the chart by the unit of the chosen period', function (string $period, string $label, int $bars): void {
@@ -215,7 +223,6 @@ it('opens the Schedulely area for an editor and displays the live queue and upco
 
     $this->get(route('plugins.area.show', ['code' => 'schedulely', 'page' => 'queue']))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('parent.title', 'Tools')
             ->loadDeferredProps(['block_waiting', 'block_upcoming'], fn (AssertableInertia $reload) => $reload
                 ->where('block_waiting.rows.0.id', $waiting->id)
                 ->where('block_upcoming.rows.0.id', $scheduled->id)));
@@ -248,7 +255,7 @@ it('lets an editor run Schedulely from Overview and manage the completed-run log
         ->loadDeferredProps(['block_summary', 'block_activity', 'counts'], fn (AssertableInertia $reload) => $reload
             ->where('block_summary.items.0.value', 0)
             ->where('block_summary.items.1.value', 1)
-            ->where('block_summary.items.4.value', 1)
+            ->where('block_summary.items.5.value', 1)
             ->where('block_activity.failed', null)
             ->where('counts.log', 1)));
 

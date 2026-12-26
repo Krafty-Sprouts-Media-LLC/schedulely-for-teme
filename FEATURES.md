@@ -11,7 +11,7 @@ marked:
 Classifications were made from the handbook, the generated references and
 `teme/contracts` only. Where a later step proved one wrong, the entry says so.
 
-> Checked against Teme 2.2.0 (plugin kit 1.25) on 23 December 2026. Earlier findings are kept in [FINDINGS.md](FINDINGS.md).
+> Checked against Teme 4.0.0 (plugin kit 1.36) on 26 December 2026. Earlier findings are kept in [FINDINGS.md](FINDINGS.md).
 
 ## 1. Scheduling engine
 
@@ -80,7 +80,7 @@ Classifications were made from the handbook, the generated references and
 | 5.2 | Recipients chosen from users with `publish_posts` | **different** | A scheduled-run notice goes to the administrator the run acts for. |
 | 5.3 | AI-written summary paragraph | **not ported** | Run summaries are computed from actual scheduling results. |
 | 5.4 | Error email | **different** | The starter can turn on email for Schedulely automatic run failures. |
-| 5.5 | Capacity pill / "queue is empty" / pool-overflow messages on the settings page | **different** | Overview shows capacity and exact queue and schedule totals, up to Teme's limit of 10,000. The furthest publish date waits for Teme #1309. |
+| 5.5 | Capacity pill / "queue is empty" / pool-overflow messages on the settings page | **different** | Overview shows capacity and exact queue and schedule totals, up to Teme's limit of 10,000. It also shows the furthest publish date. |
 
 ## 6. Settings and surfaces
 
@@ -89,7 +89,7 @@ Classifications were made from the handbook, the generated references and
 | 6.1 | Four tab settings page (Schedule, Queue, Authors, AI & Notifications) | **different** | Teme draws Schedule, Queue, Ordering and Automation sections in the area Settings tab. |
 | 6.2 | Sanitizers on every field | **same** | Teme checks `min`/`max`/`options`; the engine also clamps. |
 | 6.3 | API key stored, never shown, "remove stored key" box | **different** | The core AI connection owns credentials. Schedulely does not ask for a provider key. |
-| 6.4 | Dashboard stat cards, status bar, upcoming posts list | **different** | The Tools area and optional Home panel show figures. Queue shows the 20 longest-waiting items and the next 20 to publish. |
+| 6.4 | Dashboard stat cards, status bar, upcoming posts list | **different** | The Tools area and optional Home panel show figures. Queue lists up to 200 of the longest-waiting items and of the next to publish. |
 | 6.5 | Tools → Schedulely menu entry and a Settings link on the plugin row | **same** | A Schedulely card on Tools opens the area. |
 | 6.6 | Welcome notice, dismissed per user | **different** | Not built. A `StatusNotice` cannot be dismissed per person. |
 | 6.7 | Defaults written on activation, version upgrade migrations | **different** | Defaults are declared in the manifest. Plugin tables come from migrations. |

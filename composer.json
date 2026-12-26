@@ -1,11 +1,16 @@
 {
     "name": "krafty-sprouts/schedulely",
     "type": "teme-plugin",
-    "description": "Schedulely for Teme: spread queued drafts across future publishing windows.",
+    "description": "Schedulely for Teme: give waiting drafts publish times across future days.",
     "license": "GPL-2.0-or-later",
+    "authors": [{ "name": "Krafty Sprouts Media, LLC", "homepage": "https://kraftysprouts.com" }],
+    "support": {
+        "issues": "https://github.com/Krafty-Sprouts-Media-LLC/schedulely-for-teme/issues",
+        "source": "https://github.com/Krafty-Sprouts-Media-LLC/schedulely-for-teme"
+    },
     "require": {
         "php": "^8.4",
-        "teme/contracts": "^1.25"
+        "teme/contracts": "^1.30"
     },
     "autoload": {
         "psr-4": {
