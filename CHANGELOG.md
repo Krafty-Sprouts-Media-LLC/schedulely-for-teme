@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 (2027-01-01)
+
+- Ready for Teme 5. It works on earlier versions as before.
+
 ## 0.1.0 (2026-12-26)
 
 The first release.
